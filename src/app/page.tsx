@@ -1,4 +1,4 @@
-import Workspace from "./workspace";
+import Workspace from "./workspace-next";
 
 export default function HomePage() {
   return <Workspace />;
