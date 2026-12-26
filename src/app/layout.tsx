@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "../../packages/authentication/src/login.css";
 
 export const metadata: Metadata = {
   title: "JuulVision | Project Workspace",
@@ -13,4 +14,5 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
+
 

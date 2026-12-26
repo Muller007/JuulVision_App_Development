@@ -18,7 +18,6 @@ type Page = "Home" | "Projects" | "Documents" | "Tasks" | "Meetings" | "Team" | 
 type Tab = "Overview" | "Programme" | "Commercial" | "Risks" | "Documents" | "Decisions" | "Team";
 type Theme = "light" | "blue" | "dark";
 type TextSize = "standard" | "large";
-const roles: Role[] = ["Project Manager", "Consultant", "Contractor", "Administrator"];
 const navigation = [
   {name:"Home", icon:LayoutDashboard}, {name:"Projects", icon:FolderKanban},
   {name:"Tasks", icon:ListTodo}, {name:"Documents", icon:FileText},
@@ -95,9 +94,9 @@ function DocumentDialog({document,onClose}:{document:Document;onClose:()=>void})
   </dialog>;
 }
 
-export default function Workspace() {
+export default function Workspace({accountId, accountEmail, role, signOut}: {accountId:string;accountEmail:string;role:Role;signOut:()=>Promise<void>}) {
+  const storageKey="jv-friendly-v2:"+accountId;
   const [page,setPage]=useState<Page>("Home");
-  const [role,setRole]=useState<Role>("Project Manager");
   const [theme,setTheme]=useState<Theme>("light");
   const [textSize,setTextSize]=useState<TextSize>("standard");
   const [loaded,setLoaded]=useState(false);
@@ -125,18 +124,17 @@ export default function Workspace() {
 
   useEffect(()=>{
     try {
-      const value=JSON.parse(localStorage.getItem("jv-friendly-v1")||"{}");
+      const value=JSON.parse(localStorage.getItem(storageKey)||"{}");
       if(["light","blue","dark"].includes(value.theme))setTheme(value.theme);
       if(["standard","large"].includes(value.textSize))setTextSize(value.textSize);
-      if(roles.includes(value.role))setRole(value.role);
       if(Array.isArray(value.done))setDone(value.done.filter((x:unknown)=>typeof x==="string"));
       if(Array.isArray(value.saved))setSaved(value.saved.filter((x:unknown):x is {name:string;status:string}=>!!x&&typeof x==="object"&&"name" in x&&typeof x.name==="string"&&"status" in x&&typeof x.status==="string"));
     } catch {}
     setLoaded(true);
-  },[]);
+  },[storageKey]);
   useEffect(()=>{
-    if(loaded)try{localStorage.setItem("jv-friendly-v1",JSON.stringify({theme,textSize,role,done,saved}));}catch{}
-  },[loaded,theme,textSize,role,done,saved]);
+    if(loaded)try{localStorage.setItem(storageKey,JSON.stringify({theme,textSize,done,saved}));}catch{}
+  },[loaded,theme,textSize,done,saved,storageKey]);
   useEffect(()=>{
     const dialog=settingsRef.current;
     if(settingsOpen&&dialog&&!dialog.open)dialog.showModal();
@@ -159,7 +157,6 @@ export default function Workspace() {
   const backToProjects=()=>{setProject(null);setTab("Overview");focusHeading();};
   const openDocument=(d:Document)=>{documentTrigger.current=window.document.activeElement as HTMLElement;setDocument(d);};
   const closeDocument=()=>{setDocument(null);window.requestAnimationFrame(()=>documentTrigger.current?.focus());};
-  const changeRole=(next:Role)=>{setRole(next);if(!allowed[next].includes(page))go("Home");setMessage("Workspace preview changed to "+next+".");};
   const toggleTask=(title:string)=>{
     const completed=done.includes(title);
     setDone(previous=>completed?previous.filter(x=>x!==title):[...previous,title]);
@@ -203,10 +200,10 @@ export default function Workspace() {
         <div className="jv-nav-divider"/>
         <button className="jv-nav-item" onClick={()=>{setSettingsOpen(true);setMobileOpen(false);}}><Settings2 size={22} aria-hidden="true"/><span>Settings</span></button>
       </nav>
-      <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>Demo workspace</small></span></div>
+      <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>Approved Main App role</small></span></div>
     </aside>
     <div className="jv-content">
-      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
+      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button><form className="jv-account-menu" action={signOut}><span>{accountEmail}</span><button type="submit">Sign out</button></form></div></header>
       <main id="jv-main" className="jv-main">
         {page==="Projects"&&project&&<button className="jv-back" onClick={backToProjects}><ArrowLeft size={20} aria-hidden="true"/> All projects</button>}
         <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":pageDescriptions[page]}</p></div></div>
@@ -244,7 +241,7 @@ export default function Workspace() {
           <Panel title="Project meetings">{meetingRows.map(m=><div className="jv-data-row jv-meeting-row" key={m.title}><span className="jv-date"><strong>{m.date.split(" ")[0]}</strong><small>{m.date.split(" ")[1]}</small></span><span className="jv-row-content"><strong>{m.title}</strong><small>{m.project} · {m.time}</small></span><Status value={m.status}/></div>)}{!meetingRows.length&&<Empty message="No meetings in this view."/>}</Panel>
         </>}
         {page==="Team"&&<Panel title="Project team directory"><People/></Panel>}
-        {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">Only operational classifications are shown here. Higher-level permissions are managed separately. Real access control is not enforced yet.</p></Panel></div>}
+        {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">Only operational classifications are shown here. App access is verified at sign-in. Project and document-level permissions are not connected to live data yet.</p></Panel></div>}
         <footer className="jv-footer"><span className="jv-footer-brand"><Image src="/icon.svg" alt="" width={24} height={24} unoptimized/> JuulVision</span><span>Demonstration workspace · Not connected to live systems</span></footer>
       </main>
     </div>
@@ -253,11 +250,12 @@ export default function Workspace() {
       <div className="jv-dialog-body">
         <fieldset><legend>Appearance</legend><div className="jv-setting-options">{(["light","blue","dark"] as Theme[]).map(t=><label className={"jv-choice "+(theme===t?"selected":"")} key={t}><input type="radio" name="theme" checked={theme===t} onChange={()=>setTheme(t)}/><span className={"jv-theme-swatch "+t}/>{t==="light"?"Light":t==="blue"?"Blue":"Dark"}</label>)}</div></fieldset>
         <fieldset><legend>Text size</legend><div className="jv-setting-options">{(["standard","large"] as TextSize[]).map(s=><label className={"jv-choice "+(textSize===s?"selected":"")} key={s}><input type="radio" name="text-size" checked={textSize===s} onChange={()=>setTextSize(s)}/>{s==="large"?"Large text":"Standard text"}</label>)}</div></fieldset>
-        <label className="jv-role-label">Demo role<select value={role} onChange={e=>changeRole(e.target.value as Role)}>{roles.map(r=><option key={r}>{r}</option>)}</select></label><p className="jv-help">Role selection previews operational screens. It is not an authentication or access-control feature.</p>
+        <p className="jv-help"><strong>Your approved role:</strong> {role}. Only an administrator can change your app access.</p>
         <p className="jv-help">Display settings are remembered on this device.</p>
       </div><div className="jv-dialog-footer"><button className="jv-primary" onClick={()=>setSettingsOpen(false)}>Done</button></div>
     </dialog>
     {document&&<DocumentDialog document={document} onClose={closeDocument}/>}
   </div>;
 }
+
 
