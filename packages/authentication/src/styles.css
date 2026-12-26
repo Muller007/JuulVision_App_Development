@@ -27,3 +27,5 @@
 .jv-auth-mobile-brand{display:none;margin-bottom:28px;font-size:19px}
 .jv-auth-signout{margin:0;display:inline-flex}.jv-auth-signout button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;font-weight:650;padding:8px 12px;min-height:38px;white-space:nowrap}
 @media(max-width:760px){.jv-auth-shell{grid-template-columns:1fr;align-items:center}.jv-auth-intro{display:none}.jv-auth-card{margin:24px 0;padding:28px;width:min(calc(100% - 28px),450px)}.jv-auth-mobile-brand{display:flex}}
+
+.jv-auth-form select{border:1px solid #bfcfdc;border-radius:10px;padding:13px 14px;min-height:49px;font-size:17px;background:#fff;color:#16354e;width:100%}.jv-auth-card .jv-auth-caption .jv-auth-link{margin-top:0}.jv-auth-card .jv-auth-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:20px}

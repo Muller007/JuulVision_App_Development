@@ -95,7 +95,7 @@ function DocumentDialog({document,onClose}:{document:Document;onClose:()=>void})
   </dialog>;
 }
 
-export default function Workspace({ signOut }: { signOut: () => Promise<void> }) {
+export default function Workspace({ signOut, registrationAdmin = false }: { signOut: () => Promise<void>; registrationAdmin?: boolean }) {
   const [page,setPage]=useState<Page>("Home");
   const [role,setRole]=useState<Role>("Project Manager");
   const [theme,setTheme]=useState<Theme>("light");
@@ -206,7 +206,7 @@ export default function Workspace({ signOut }: { signOut: () => Promise<void> })
       <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>Demo workspace</small></span></div>
     </aside>
     <div className="jv-content">
-      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
+      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span>{registrationAdmin && <a className="jv-auth-signout" href="/admin/registrations" style={{fontWeight:650,textDecoration:"underline",textUnderlineOffset:3}}>Account approvals</a>}<form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
       <main id="jv-main" className="jv-main">
         {page==="Projects"&&project&&<button className="jv-back" onClick={backToProjects}><ArrowLeft size={20} aria-hidden="true"/> All projects</button>}
         <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":pageDescriptions[page]}</p></div></div>
