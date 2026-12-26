@@ -10,12 +10,21 @@ const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const now=Math.floor(Date.now()/1000);
 const jwt=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat:now,aud:'authenticated',role:'authenticated'})+'.'+Buffer.from('test-signature-only').toString('base64url');
 const cookieValue='base64-'+enc({access_token:jwt,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user});
-let grants=['main']; let count=0;
+let grants=['main']; let count=0; let admin=false; let requests=[];
 const provider=createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'); res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/auth/v1/token' && url.searchParams.get('grant_type')==='pkce'){
+   let body='';req.on('data',d=>body+=d);return req.on('end',()=>{
+    const {auth_code,code_verifier}=JSON.parse(body);
+    if(auth_code!=='test-code'||code_verifier!=='test-verifier'){res.statusCode=400;return res.end(JSON.stringify({message:'invalid code'}));}
+    return res.end(JSON.stringify({access_token:jwt,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user}));
+   });
+ }
  if (req.headers.authorization!=='Bearer '+jwt){res.statusCode=401;return res.end(JSON.stringify({message:'invalid fixture authorization'}));}
  if(url.pathname==='/auth/v1/user'){count++;return res.end(JSON.stringify(user));}
  if(url.pathname==='/rest/v1/juulvision_app_access'){const surface=url.searchParams.get('surface')?.replace('eq.','');return res.end(JSON.stringify(grants.includes(surface)?[{user_id:user.id}]:[]));}
+ if(url.pathname==='/rest/v1/juulvision_registration_admins')return res.end(JSON.stringify(admin?[{user_id:user.id}]:[]));
+ if(url.pathname==='/rest/v1/juulvision_registration_requests')return res.end(JSON.stringify(requests));
  res.statusCode=404;res.end(JSON.stringify({message:'not found'}));
 });
 await new Promise((resolve,reject)=>provider.listen(3901,'127.0.0.1',resolve).once('error',reject));
@@ -34,20 +43,39 @@ try{
  }
  for(const [port,surface] of [[3100,'main'],[3101,'executive']]){
   const login=await request(port,'/login');assert.equal(login.status,200);assert.match(await login.text(),/Sign in/);
-  for(const path of ['/','/setup-password']){
+  for(const path of ['/','/setup-password','/admin/registrations']){
    const response=await request(port,path);assert.ok(response.status===307||response.status===303);assert.match(response.headers.get('location'),/\/login\?reason=/);
    assert.match(response.headers.get('cache-control')||'',/no-store/);
   }
  }
  console.log('PASS: both production apps render login and redirect unauthenticated direct requests with no-store');
+ const mainRegister=await request(3100,'/register');assert.equal(mainRegister.status,200);assert.match(await mainRegister.text(),/New registrations will open/);
+ const execRegister=await request(3101,'/register');assert.equal(execRegister.status,307);
  const main=await request(3100,'/',true,'main');
  const ex=await request(3101,'/',true,'executive');
  console.log('mocked main response:',main.status,main.headers.get('location'),'executive:',ex.status,ex.headers.get('location'),'authenticated user requests:',count);
- assert.equal(main.status,200);assert.match(await main.text(),/Operational workspace/);
+ assert.equal(main.status,200);assert.match(await main.text(),/Operational workspace/);assert.doesNotMatch(await (await request(3100,'/',true,'main')).text(),/Account approvals<\//);
  assert.equal(ex.status,307);assert.match(ex.headers.get('location'),/reason=denied/);
+ const deniedAdmin=await request(3100,'/admin/registrations',true,'main');assert.equal(deniedAdmin.status,307);
+ admin=true;
+ const approvedAdmin=await request(3100,'/admin/registrations',true,'main');assert.equal(approvedAdmin.status,200);assert.match(await approvedAdmin.text(),/Account approvals/);
+ admin=false;
  grants=['main','executive'];
  const yes=await request(3101,'/',true,'executive');assert.equal(yes.status,200);assert.match(await yes.text(),/Executive overview/);
  grants=['executive'];
  const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/reason=denied/);
  console.log('PASS: mocked verified user, cross-app grant denial, correctly authorised executive, and immediate grant revocation');
+ const pending=await request(3100,'/account-status',true,'main');assert.equal(pending.status,200);assert.match(await pending.text(),/Request Main App access/);
+ async function recoveryCallback(port,surface){
+    const verifier='base64-'+Buffer.from(JSON.stringify('test-verifier/recovery')).toString('base64url');
+    return fetch('http://127.0.0.1:'+port+'/auth/callback?code=test-code',{redirect:'manual',headers:{Cookie:'jv-'+surface+'-auth-code-verifier='+verifier}});
+ }
+ for(const [port,surface] of [[3100,'main'],[3101,'executive']]){
+    const response=await recoveryCallback(port,surface);
+    assert.match(response.headers.get('location')||'',/\/setup-password$/);
+    assert.match(response.headers.get('set-cookie')||'',/HttpOnly/i);
+ }
+ grants=[];
+ const noEx=await recoveryCallback(3101,'executive');assert.match(noEx.headers.get('location')||'',/reason=denied/);
+ console.log('PASS: registration availability, admin gating, pending-account status and PKCE recovery callback on both apps (executive remains grant-only)');
 }finally{for(const child of children)child.kill();provider.close();}

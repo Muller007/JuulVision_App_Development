@@ -16,7 +16,7 @@ export async function protectApp(request: NextRequest, surface: AppSurface) {
     result.headers.set("Referrer-Policy", "no-referrer");
     return result;
   };
-  if (PUBLIC_PATHS.has(path)) return finish(response);
+  if (PUBLIC_PATHS.has(path) || (surface === "main" && path === "/register")) return finish(response);
   const reject = (reason: string, code: number) => {
     if (path === "/api" || path.startsWith("/api/")) return finish(NextResponse.json({ error: reason }, { status: code }));
     const target = request.nextUrl.clone();
@@ -39,6 +39,11 @@ export async function protectApp(request: NextRequest, surface: AppSurface) {
       },
     },
   });
+  if (surface === "main" && (path === "/account-status" || path === "/setup-password")) {
+    const {data:{user},error}=await client.auth.getUser();
+    if (!error && user?.email && user.email_confirmed_at && !user.is_anonymous) return finish(response);
+    return reject("unauthenticated",401);
+  }
   const result = await checkAccess(client, surface);
   if (result.status === "allowed") return finish(response);
   return reject(result.status, result.status === "unauthenticated" ? 401 : result.status === "denied" ? 403 : 503);
