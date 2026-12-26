@@ -1,0 +1,53 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import assert from 'node:assert/strict';
+const root=path.resolve(process.argv[2] || process.cwd());
+const user={id:'11111111-1111-4111-8111-111111111111',email:'fixture@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false,app_metadata:{},user_metadata:{role:'executive'},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
+const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const now=Math.floor(Date.now()/1000);
+const jwt=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat:now,aud:'authenticated',role:'authenticated'})+'.'+Buffer.from('test-signature-only').toString('base64url');
+const cookieValue='base64-'+enc({access_token:jwt,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user});
+let grants=['main']; let count=0;
+const provider=createServer((req,res)=>{
+ const url=new URL(req.url,'http://127.0.0.1'); res.setHeader('Content-Type','application/json');
+ if (req.headers.authorization!=='Bearer '+jwt){res.statusCode=401;return res.end(JSON.stringify({message:'invalid fixture authorization'}));}
+ if(url.pathname==='/auth/v1/user'){count++;return res.end(JSON.stringify(user));}
+ if(url.pathname==='/rest/v1/juulvision_app_access'){const surface=url.searchParams.get('surface')?.replace('eq.','');return res.end(JSON.stringify(grants.includes(surface)?[{user_id:user.id}]:[]));}
+ res.statusCode=404;res.end(JSON.stringify({message:'not found'}));
+});
+await new Promise((resolve,reject)=>provider.listen(3901,'127.0.0.1',resolve).once('error',reject));
+const children=[];
+try{
+ for (const [surface,port,dir] of [['main',3100,root],['executive',3101,root+'/apps/executive-app']]){
+  const ch=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{cwd:dir,env:{...process.env,NODE_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3901',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_mock_only',NEXT_PUBLIC_APP_URL:'http://localhost:'+port},stdio:['ignore','pipe','pipe']});
+  children.push(ch);ch.stdout.on('data',d=>fs.appendFileSync(path.join(os.tmpdir(),'jv-'+surface+'-http.log'),d));ch.stderr.on('data',d=>fs.appendFileSync(path.join(os.tmpdir(),'jv-'+surface+'-http.log'),d));
+ }
+ async function request(port,path,session=false,surface='main',method='GET'){
+  return fetch('http://127.0.0.1:'+port+path,{method,redirect:'manual',headers:session?{Cookie:'jv-'+surface+'-auth='+cookieValue}:{}});
+ }
+ for(let attempt=0;attempt<40;attempt++){
+  try{const a=await request(3100,'/login');const b=await request(3101,'/login');if(a.ok&&b.ok)break;}catch{}
+  await new Promise(r=>setTimeout(r,500));
+ }
+ for(const [port,surface] of [[3100,'main'],[3101,'executive']]){
+  const login=await request(port,'/login');assert.equal(login.status,200);assert.match(await login.text(),/Sign in/);
+  for(const path of ['/','/setup-password']){
+   const response=await request(port,path);assert.ok(response.status===307||response.status===303);assert.match(response.headers.get('location'),/\/login\?reason=/);
+   assert.match(response.headers.get('cache-control')||'',/no-store/);
+  }
+ }
+ console.log('PASS: both production apps render login and redirect unauthenticated direct requests with no-store');
+ const main=await request(3100,'/',true,'main');
+ const ex=await request(3101,'/',true,'executive');
+ console.log('mocked main response:',main.status,main.headers.get('location'),'executive:',ex.status,ex.headers.get('location'),'authenticated user requests:',count);
+ assert.equal(main.status,200);assert.match(await main.text(),/Operational workspace/);
+ assert.equal(ex.status,307);assert.match(ex.headers.get('location'),/reason=denied/);
+ grants=['main','executive'];
+ const yes=await request(3101,'/',true,'executive');assert.equal(yes.status,200);assert.match(await yes.text(),/Executive overview/);
+ grants=['executive'];
+ const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/reason=denied/);
+ console.log('PASS: mocked verified user, cross-app grant denial, correctly authorised executive, and immediate grant revocation');
+}finally{for(const child of children)child.kill();provider.close();}
