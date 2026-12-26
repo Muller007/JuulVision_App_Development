@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { checkAccess } from "../packages/authentication/src/access.ts";
 import { authConfig, cookieOptions } from "../packages/authentication/src/config.ts";
 const user = { id: "user-1", email: "sample@example.invalid", email_confirmed_at: "2026-01-01", is_anonymous: false };
-function backend(identity = user, surfaces = [], queryError = null) {
+function backend(identity = user, surfaces = [], queryError = null, aal = "aal2", next = aal) {
   const filters = {};
   return {
-    auth: { getUser: async () => ({ data: { user: identity }, error: null }) },
+    auth: { getUser: async () => ({ data: { user: identity }, error: null }), mfa: { getAuthenticatorAssuranceLevel: async()=>({data:{currentLevel:aal,nextLevel:next},error:null}) } },
     from: (name) => {
       assert.equal(name, "juulvision_app_access");
       return { select(){return this;}, eq(k,v){filters[k]=v;return this;}, async maybeSingle() {
@@ -53,4 +53,11 @@ test("reject secret/service-role keys and keep cookie names surface-specific", (
   assert.ok(authConfig());
   assert.notEqual(cookieOptions("main").name, cookieOptions("executive").name);
   assert.equal(cookieOptions("main").httpOnly, true);
+});
+
+test("Executive always requires AAL2; already enrolled Main users also challenge", async()=> {
+  assert.equal((await checkAccess(backend(user,["executive"],null,"aal1"),"executive")).status,"mfa");
+  assert.equal((await checkAccess(backend(user,["executive"],null,"aal1"),"executive",false)).status,"allowed");
+  assert.equal((await checkAccess(backend(user,["main"],null,"aal1","aal2"),"main")).status,"mfa");
+  assert.equal((await checkAccess(backend(user,["main"],null,"aal1"),"main")).status,"allowed");
 });

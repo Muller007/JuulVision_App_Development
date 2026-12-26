@@ -9,7 +9,10 @@
     "./middleware": "./src/middleware.ts",
     "./ui": "./src/ui.tsx",
     "./styles.css": "./src/styles.css",
-    "./registration": "./src/registration.ts"
+    "./registration": "./src/registration.ts",
+    "./mfa": "./src/mfa.ts",
+    "./mfa-ui": "./src/mfa-ui.tsx",
+    "./project-workspace": "./src/project-workspace/index.tsx"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

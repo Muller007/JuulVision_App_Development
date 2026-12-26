@@ -121,7 +121,7 @@ export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise
       <div className="ex-sidebar-bottom"><span className="ex-secure-icon"><ShieldCheck size={21} aria-hidden="true"/></span><span><strong>Executive workspace</strong><small>Signed-in workspace · Demo data</small></span></div>
     </aside>
     <div className="ex-content">
-      <header className="ex-topbar"><span>Leadership & oversight</span><div><span className="ex-demo"><span/> Demo data</span><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button ref={settingsButton} className="ex-text-button" onClick={()=>setSettings(true)}><Settings2 size={20} aria-hidden="true"/> Display settings</button></div></header>
+      <header className="ex-topbar"><span>Leadership & oversight</span><div><span className="ex-demo"><span/> Demo data</span><a className="jv-auth-signout" href="/live-projects" style={{fontWeight:650,textDecoration:"underline",textUnderlineOffset:3}}>Live oversight</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button ref={settingsButton} className="ex-text-button" onClick={()=>setSettings(true)}><Settings2 size={20} aria-hidden="true"/> Display settings</button></div></header>
       <main className="ex-main" id="ex-main">
         <div className="ex-heading"><h1 tabIndex={-1} ref={heading}>{page==="Overview"?"Executive overview":page==="Risks"?"Risks & escalations":page==="Activity"?"Activity centre":page}</h1><p>{subtitles[page]}</p></div>
         {page==="Overview"&&<>
@@ -168,7 +168,7 @@ export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise
           <Panel title="Operational activity register"><ActivityList items={shownActivities}/>{!shownActivities.length&&<Empty message="No activity matches this filter." reset={()=>setActivityFilter("All")}/>}</Panel>
           <p className="ex-help"><ShieldCheck size={20} aria-hidden="true"/> Illustrative events only. The live feed will read authorised activity after both apps are connected to the shared backend.</p>
         </>}
-        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>Demonstration workspace · Live data not connected</span></footer>
+        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>Demonstration workspace · Sample data only · use Live oversight</span></footer>
       </main>
     </div>
     <dialog ref={settingsDialog} className="ex-dialog" aria-labelledby="ex-settings-title" onCancel={e=>{e.preventDefault();setSettings(false);}}>

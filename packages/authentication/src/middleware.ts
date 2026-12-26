@@ -39,12 +39,18 @@ export async function protectApp(request: NextRequest, surface: AppSurface) {
       },
     },
   });
-  if (surface === "main" && (path === "/account-status" || path === "/setup-password")) {
+  if (surface === "main" && (path === "/account-status" || path === "/setup-password" || path === "/mfa")) {
     const {data:{user},error}=await client.auth.getUser();
     if (!error && user?.email && user.email_confirmed_at && !user.is_anonymous) return finish(response);
     return reject("unauthenticated",401);
   }
-  const result = await checkAccess(client, surface);
+  const result = await checkAccess(client, surface, path !== "/mfa" && path !== "/setup-password");
+  if (result.status === "mfa") {
+    if (path === "/api" || path.startsWith("/api/")) return finish(NextResponse.json({ error: "mfa-required" }, {status:403}));
+    const target=request.nextUrl.clone();
+    target.pathname="/mfa";target.search="";
+    return finish(NextResponse.redirect(target,request.method==="GET"||request.method==="HEAD"?307:303));
+  }
   if (result.status === "allowed") return finish(response);
   return reject(result.status, result.status === "unauthenticated" ? 401 : result.status === "denied" ? 403 : 503);
 }

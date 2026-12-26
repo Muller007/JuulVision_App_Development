@@ -1,0 +1,19 @@
+# JuulVision security launch: project access and MFA
+
+## Production decision
+- Email remains staged closed until custom SMTP, real email delivery and external user verification/recovery are tested. Do not enable signup or the registration flag now.
+- Executive requires an explicit app-access grant plus a TOTP-verified AAL2 session. Company data additionally requires an explicit organization assignment. No executive self-registration.
+- Main users only see assigned projects on the Main live workspace. A shared identity with both grants has the union of its own rights at the direct database/API layer when MFA is satisfied; its Main UI is filtered to assigned projects and its Executive UI to authorized companies. A Main-only identity cannot access company-wide executive data.
+- Sign in to Executive to enroll an authenticator, then enter its six-digit code. On later logins use the code. Existing enrolled factors are also challenged on Main sign-in and before password setup/recovery. Lost authenticators require verified administrator-assisted recovery; password resets do not remove factors. Do not disable MFA to fix an account issue.
+- The sample dashboards remain explicitly labeled demonstration data. The new **Live projects / Live oversight** route reads the same production rows and generated task activity. No sample project is seeded into production.
+- Project managers with both the approved Main manager/administrator grant and project-manager assignment may create tasks. Managers and assigned workers may change task status, with the database recording actor ID, timestamp and event. Executive access alone is read-only. Client roles cannot change memberships, projects, audit events, or task owner/project/title.
+- Project and company provisioning, project assignments and task assignment are trusted database-administrator operations in this release. Do not grant organization-wide access merely because someone is a registration reviewer. No actual client files, BIM objects, document storage, commercial data or financial records are stored by this migration; they need their own project-scoped policies and upload/download authorization.
+- Migration 0004 is the hardened production project/task slice; the 0001 core starter was not installed on JuulVision Production. Do not install 0001 there as an alternative since its broad policies are unsuitable.
+
+## Operator onboarding
+1. Confirm the project is JuulVision Production and use the hosted Auth dashboard to ensure TOTP enrollment and verification are enabled.
+2. Apply 0004 once after 0002/0003. Verify RLS, grants, non-exposed functions and security advisors. Never turn off RLS to troubleshoot.
+3. Create the company entity and explicitly link already approved executive identities to it, only when authorized by the owner. Verify the exact identity and app grant. Do not use applicant metadata for permissions.
+4. Trusted database administrator creates project records and membership rows. A person must have a Main grant and a membership row to read the assigned project. A manager must also have appropriate Main and project roles to create tasks. An assigned member can update only task status. Membership deletion clears task assignee and revokes access.
+5. Verify using separate test users in at least two companies, including a Main-only member, dual-grant user, an executive at AAL1, an AAL2 executive, an unassigned/removed user and a manager. Do not insert fixture data into the production database. Run `node tests/project-permissions.test.mjs` against PGlite, `npm run test:auth` and both builds, then `npm run test:auth:smoke`. Mocked tests do not substitute for a real pilot enrollment, verification or email delivery test.
+6. When SMTP is configured, conduct actual email tests, then open Main registration following REGISTRATION_ROLLOUT.md. Establish MFA recovery and project assignment operational procedures before onboarding external clients.
