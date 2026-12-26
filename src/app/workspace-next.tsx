@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import Image from "next/image";
 import {Activity,ArrowLeft,ArrowRight,Building2,CalendarDays,CheckCircle2,ChevronRight,ClipboardList,FileText,FolderKanban,LayoutDashboard,ListTodo,MapPin,Menu,Settings2,ShieldCheck,Users,X} from "lucide-react";
 import "./workspace-friendly.css";
 const projects=[{id:"JV-024",name:"Limassol Marina Residences",location:"Limassol, Cyprus",stage:"Construction",status:"On track",risk:"Low",progress:72,budget:"€48.2M",lead:"E. Nicolaou",color:"sand",start:"14 Feb 2025",target:"30 Sep 2027",spent:"€31.6M",forecast:"€47.8M",description:"A mixed-use waterfront residential development with public realm and marina-facing amenities."},{id:"JV-021",name:"North Quay Commercial Tower",location:"Cape Town, South Africa",stage:"Design development",status:"At risk",risk:"High",progress:46,budget:"R 186M",lead:"A. Petersen",color:"blue",start:"03 Jun 2025",target:"18 Dec 2027",spent:"R 91.4M",forecast:"R 194M",description:"A commercial office tower with integrated retail, parking and high-performance building systems."},{id:"JV-019",name:"Greenpoint Urban Renewal",location:"Johannesburg, South Africa",stage:"Procurement",status:"On track",risk:"Medium",progress:61,budget:"R 92M",lead:"M. Dlamini",color:"green",start:"20 Aug 2025",target:"12 Mar 2027",spent:"R 52.8M",forecast:"R 90.6M",description:"Urban regeneration programme covering public space, transport links and mixed-use upgrades."},{id:"JV-016",name:"Westlake Logistics Park",location:"Durban, South Africa",stage:"Handover",status:"In review",risk:"Medium",progress:91,budget:"R 74M",lead:"S. Naidoo",color:"plum",start:"11 Jan 2025",target:"15 Jan 2027",spent:"R 66.2M",forecast:"R 73.5M",description:"A multi-tenant logistics and distribution facility approaching commissioning and handover."}];
@@ -196,13 +197,13 @@ export default function Workspace() {
   return <div className={"jv-app jv-theme-"+theme+" jv-text-"+textSize}>
     <a className="jv-skip" href="#jv-main">Skip to content</a>
     <aside className={"jv-sidebar"+(mobileOpen?" jv-sidebar-open":"")}>
-      <div className="jv-brand"><span className="jv-logo" aria-hidden="true">JV</span><span><strong>JuulVision</strong><small>Project workspace</small></span><button className="jv-mobile-toggle" aria-expanded={mobileOpen} aria-controls="jv-navigation" onClick={()=>setMobileOpen(v=>!v)}><Menu size={21} aria-hidden="true"/> Menu</button></div>
+      <div className="jv-brand"><Image className="jv-logo" src="/icon.svg" alt="" width={46} height={46} unoptimized priority/><span><strong>Juul<span className="jv-word-accent">Vision</span></strong><small>Project workspace</small></span><button className="jv-mobile-toggle" aria-expanded={mobileOpen} aria-controls="jv-navigation" onClick={()=>setMobileOpen(v=>!v)}><Menu size={21} aria-hidden="true"/> Menu</button></div>
       <nav className="jv-navigation" id="jv-navigation" aria-label="Main navigation">
         {navigation.filter(n=>allowed[role].includes(n.name)).map(({name,icon:Icon})=><button key={name} aria-current={page===name?"page":undefined} className={"jv-nav-item"+(page===name?" active":"")} onClick={()=>go(name)}><Icon size={22} aria-hidden="true"/><span>{name}</span>{name==="Tasks"&&openTasks.length>0&&<span className="jv-nav-count">{openTasks.length}</span>}</button>)}
         <div className="jv-nav-divider"/>
         <button className="jv-nav-item" onClick={()=>{setSettingsOpen(true);setMobileOpen(false);}}><Settings2 size={22} aria-hidden="true"/><span>Settings</span></button>
       </nav>
-      <div className="jv-sidebar-foot"><span className="jv-initials" aria-hidden="true">JV</span><span><strong>{role}</strong><small>Demo workspace</small></span></div>
+      <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>Demo workspace</small></span></div>
     </aside>
     <div className="jv-content">
       <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
@@ -211,7 +212,7 @@ export default function Workspace() {
         <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":pageDescriptions[page]}</p></div></div>
         <div role="status" aria-live="polite" className="jv-announcement">{message}</div>
         {page==="Home"&&<>
-          <section className="jv-welcome"><div><h2>Welcome to JuulVision</h2><p>Choose what you would like to work on today.</p><div className="jv-welcome-actions"><button className="jv-primary" onClick={()=>go("Projects")}><FolderKanban size={22} aria-hidden="true"/> View projects <ArrowRight size={19} aria-hidden="true"/></button><button className="jv-secondary" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><ClipboardList size={22} aria-hidden="true"/> View tasks</button></div></div><div className="jv-welcome-icon" aria-hidden="true"><Building2 size={88} strokeWidth={1.2}/></div></section>
+          <section className="jv-welcome"><div><h2>Welcome to JuulVision</h2><p>Choose what you would like to work on today.</p><div className="jv-welcome-actions"><button className="jv-primary" onClick={()=>go("Projects")}><FolderKanban size={22} aria-hidden="true"/> View projects <ArrowRight size={19} aria-hidden="true"/></button><button className="jv-secondary" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><ClipboardList size={22} aria-hidden="true"/> View tasks</button></div></div><div className="jv-welcome-icon" aria-hidden="true"><Image src="/icon.svg" alt="" width={110} height={110} unoptimized/></div></section>
           <section className="jv-summary" aria-label="Workspace summary">
             <button onClick={()=>go("Projects")}><span className="jv-summary-icon"><FolderKanban aria-hidden="true"/></span><span><strong>{projects.length}</strong><span>Active projects</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
             <button onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-summary-icon jv-summary-green"><ListTodo aria-hidden="true"/></span><span><strong>{openTasks.length}</strong><span>Open tasks</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
@@ -244,7 +245,7 @@ export default function Workspace() {
         </>}
         {page==="Team"&&<Panel title="Project team directory"><People/></Panel>}
         {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">Only operational classifications are shown here. Higher-level permissions are managed separately. Real access control is not enforced yet.</p></Panel></div>}
-        <footer className="jv-footer"><span>JuulVision</span><span>Demonstration workspace · Not connected to live systems</span></footer>
+        <footer className="jv-footer"><span className="jv-footer-brand"><Image src="/icon.svg" alt="" width={24} height={24} unoptimized/> JuulVision</span><span>Demonstration workspace · Not connected to live systems</span></footer>
       </main>
     </div>
     <dialog ref={settingsRef} className="jv-dialog jv-settings-dialog" aria-labelledby="jv-settings-title" onCancel={e=>{e.preventDefault();setSettingsOpen(false);}}>
@@ -259,3 +260,4 @@ export default function Workspace() {
     {document&&<DocumentDialog document={document} onClose={closeDocument}/>}
   </div>;
 }
+

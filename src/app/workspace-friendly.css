@@ -213,3 +213,34 @@
 @media(prefers-reduced-motion:reduce){.jv-app *, .jv-app *::before,.jv-app *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .jv-theme-blue .jv-nav-item:focus-visible,.jv-theme-blue .jv-mobile-toggle:focus-visible{outline-color:#c6e4ff}
+
+
+/* JuulVision identity and final visual polish. Retain comfortable control sizes. */
+.jv-app{--jv-brand:#175c9c;--jv-focus:#175c9c;--jv-shadow:0 5px 24px rgba(18,53,83,.055)}
+.jv-app.jv-theme-dark{--jv-brand:#a4d4ff;--jv-focus:#9ed2ff;--jv-shadow:none}
+.jv-app .jv-logo{object-fit:contain;width:46px;height:46px;border-radius:12px;background:none}
+.jv-sidebar-mark{width:40px;height:40px;flex:none;border-radius:10px}
+.jv-brand strong{letter-spacing:-.055em;font-weight:770}
+.jv-word-accent{color:#08754c}
+.jv-theme-blue .jv-word-accent,.jv-theme-dark .jv-word-accent{color:#57dbac}
+.jv-topbar{border-bottom:1px solid var(--jv-line);box-shadow:0 2px 14px rgba(18,53,83,.025)}
+.jv-welcome{position:relative;overflow:hidden;isolation:isolate;min-height:182px;background:linear-gradient(115deg,#123553 0%,#175c9c 100%);border:1px solid #123553;color:#fff;box-shadow:0 9px 28px rgba(18,53,83,.13)}
+.jv-welcome:after{content:"";position:absolute;z-index:-1;right:-55px;top:-130px;width:340px;height:340px;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 34px #ffffff09,0 0 0 68px #ffffff08}
+.jv-welcome h2{color:#fff;letter-spacing:-.025em}
+.jv-welcome p{color:#e5eff9}
+.jv-welcome .jv-primary{background:#fff;color:#123553!important;border-color:#fff}
+.jv-welcome .jv-primary:hover{background:#daf4e8;border-color:#daf4e8}
+.jv-welcome .jv-secondary{background:#ffffff16;border-color:#b1cbe5;color:#fff!important}
+.jv-welcome .jv-secondary:hover{background:#ffffff2e}
+.jv-welcome :is(button,a):focus-visible{outline-color:#b1f1da}
+.jv-welcome-icon{opacity:1;padding:8px;background:#ffffff10;border:1px solid #ffffff3b;border-radius:23px;transform:none;margin-right:12px;box-shadow:0 7px 23px #06223a33}
+.jv-welcome-icon img{height:96px;width:96px;border-radius:21px}
+.jv-summary button{transition:border-color .16s,background .16s,box-shadow .16s}
+.jv-summary button:hover,.jv-project-card:hover{box-shadow:0 7px 24px rgba(18,53,83,.10)}
+.jv-panel{border-radius:15px}
+.jv-summary-icon,.jv-icon-block{background:var(--jv-info-bg);color:var(--jv-info)}
+.jv-summary-green{background:var(--jv-green-bg);color:var(--jv-green)}
+.jv-project-card .jv-card-bottom>span:last-child{font-weight:750}
+.jv-footer-brand{display:inline-flex;align-items:center;gap:8px}
+.jv-theme-dark .jv-welcome{background:linear-gradient(115deg,#123553,#16466c);border-color:#426787}
+@media(max-width:430px){.jv-app .jv-logo{width:40px;height:40px}}
