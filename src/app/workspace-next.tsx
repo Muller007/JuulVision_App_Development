@@ -1,69 +1,258 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
-import {Activity,AlertTriangle,ArrowRight,ArrowUpRight,Bell,Building2,CalendarDays,Check,CheckCircle2,ChevronDown,ChevronRight,Clock3,Command,Download,Eye,FileCheck2,FileClock,FileText,Filter,FolderKanban,HardHat,LayoutDashboard,ListTodo,LockKeyhole,MapPin,Menu,Moon,Plus,Search,Settings2,ShieldCheck,SlidersHorizontal,Sun,Users,X,History,Sparkles,Layers3,ClipboardList,Wallet,CalendarCheck} from "lucide-react";
-type Role="Executive"|"Project Manager"|"Consultant"|"Contractor"|"Administrator";
-type Page="Overview"|"Projects"|"Documents"|"Meetings"|"Tasks"|"Governance"|"Team";
-type Tab="Overview"|"Programme"|"Commercial"|"Risks"|"Documents"|"Decisions"|"Team";
-const roles:Role[]=["Executive","Project Manager","Consultant","Contractor","Administrator"];
-const access:Record<Role,Page[]>={Executive:["Overview","Projects","Documents","Meetings","Governance","Team"],"Project Manager":["Overview","Projects","Documents","Meetings","Tasks","Governance","Team"],Consultant:["Overview","Projects","Documents","Meetings","Tasks"],Contractor:["Overview","Projects","Documents","Tasks","Meetings"],Administrator:["Overview","Projects","Documents","Governance","Team","Meetings","Tasks"]};
+import {useEffect,useRef,useState} from "react";
+import {Activity,ArrowLeft,ArrowRight,Building2,CalendarDays,CheckCircle2,ChevronRight,ClipboardList,FileText,FolderKanban,LayoutDashboard,ListTodo,MapPin,Menu,Settings2,ShieldCheck,Users,X} from "lucide-react";
+import "./workspace-friendly.css";
 const projects=[{id:"JV-024",name:"Limassol Marina Residences",location:"Limassol, Cyprus",stage:"Construction",status:"On track",risk:"Low",progress:72,budget:"€48.2M",lead:"E. Nicolaou",color:"sand",start:"14 Feb 2025",target:"30 Sep 2027",spent:"€31.6M",forecast:"€47.8M",description:"A mixed-use waterfront residential development with public realm and marina-facing amenities."},{id:"JV-021",name:"North Quay Commercial Tower",location:"Cape Town, South Africa",stage:"Design development",status:"At risk",risk:"High",progress:46,budget:"R 186M",lead:"A. Petersen",color:"blue",start:"03 Jun 2025",target:"18 Dec 2027",spent:"R 91.4M",forecast:"R 194M",description:"A commercial office tower with integrated retail, parking and high-performance building systems."},{id:"JV-019",name:"Greenpoint Urban Renewal",location:"Johannesburg, South Africa",stage:"Procurement",status:"On track",risk:"Medium",progress:61,budget:"R 92M",lead:"M. Dlamini",color:"green",start:"20 Aug 2025",target:"12 Mar 2027",spent:"R 52.8M",forecast:"R 90.6M",description:"Urban regeneration programme covering public space, transport links and mixed-use upgrades."},{id:"JV-016",name:"Westlake Logistics Park",location:"Durban, South Africa",stage:"Handover",status:"In review",risk:"Medium",progress:91,budget:"R 74M",lead:"S. Naidoo",color:"plum",start:"11 Jan 2025",target:"15 Jan 2027",spent:"R 66.2M",forecast:"R 73.5M",description:"A multi-tenant logistics and distribution facility approaching commissioning and handover."}];
 const docs=[{name:"Master plan — Phase 1",code:"ARC-PLN-001",type:"PDF",version:"v2.4",level:"Level 2",status:"Approved",owner:"E. Nicolaou",project:"Limassol Marina Residences",size:"18.4 MB",summary:"Coordinated architectural master plan covering site arrangement, access, landscape and public realm.",revisions:[["v2.4","Approved","23 Dec 2026","E. Nicolaou"],["v2.3","Reviewed","18 Dec 2026","J. Andreou"],["v2.2","Superseded","04 Dec 2026","A. Petersen"]]},{name:"Structural engineering specification",code:"STR-SPE-014",type:"PDF",version:"v1.8",level:"Level 3",status:"In review",owner:"J. Andreou",project:"Limassol Marina Residences",size:"9.7 MB",summary:"Structural design criteria, material specifications, design assumptions and technical schedules.",revisions:[["v1.8","In review","23 Dec 2026","J. Andreou"],["v1.7","Reviewed","12 Dec 2026","J. Andreou"]]},{name:"Variation orders register",code:"COM-VAR-008",type:"XLSX",version:"v1.2",level:"Level 4",status:"Pending approval",owner:"P. Georgiou",project:"North Quay Commercial Tower",size:"2.1 MB",summary:"Commercial register of proposed changes, cost impact, review status and approval decisions.",revisions:[["v1.2","Pending approval","22 Dec 2026","P. Georgiou"],["v1.1","Reviewed","15 Dec 2026","A. Petersen"]]},{name:"Site safety method statement",code:"HSE-MTH-003",type:"PDF",version:"v3.1",level:"Level 1",status:"Approved",owner:"K. Moyo",project:"Greenpoint Urban Renewal",size:"5.2 MB",summary:"Site safety controls, work methods, hazard assessment and emergency procedures.",revisions:[["v3.1","Approved","22 Dec 2026","K. Moyo"],["v3.0","Reviewed","09 Dec 2026","M. Dlamini"]]},{name:"Procurement tender pack",code:"PRO-TND-022",type:"XLSX",version:"v1.0",level:"Level 3",status:"Draft",owner:"A. Petersen",project:"Westlake Logistics Park",size:"3.8 MB",summary:"Tender package, procurement schedule, bidder clarifications and commercial comparison.",revisions:[["v1.0","Draft","21 Dec 2026","A. Petersen"]]}];
 const tasks=[{title:"Review revised basement slab rebar schedule",project:"Limassol Marina Residences",due:"Today",priority:"High",owner:"J. Andreou",role:"Consultant"},{title:"Approve variation order 014",project:"North Quay Commercial Tower",due:"Today",priority:"Critical",owner:"E. Nicolaou",role:"Executive"},{title:"Issue updated procurement programme",project:"Greenpoint Urban Renewal",due:"Tomorrow",priority:"Medium",owner:"M. Dlamini",role:"Project Manager"},{title:"Confirm commissioning handover pack",project:"Westlake Logistics Park",due:"24 Dec",priority:"Low",owner:"S. Naidoo",role:"Contractor"}];
 const people=[{name:"Eleni Nicolaou",role:"Principal Architect",level:"Level 5"},{name:"Andreas Petersen",role:"Procurement Lead",level:"Level 3"},{name:"Kabelo Moyo",role:"Site Contractor",level:"Level 1"},{name:"Mia Dlamini",role:"Project Manager",level:"Level 4"}];
 const meetings=[{title:"Design coordination — Phase 1",date:"24 Dec",time:"10:00",project:"Limassol Marina Residences",status:"Upcoming"},{title:"Commercial & procurement review",date:"26 Dec",time:"14:30",project:"North Quay Commercial Tower",status:"Upcoming"},{title:"Weekly site progress meeting",date:"29 Dec",time:"09:00",project:"Greenpoint Urban Renewal",status:"Scheduled"},{title:"Handover readiness workshop",date:"18 Dec",time:"11:00",project:"Westlake Logistics Park",status:"Completed"}];
 const events=[["Eleni Nicolaou","approved document","Master plan — Phase 1","09:42"],["Kabelo Moyo","viewed document","Site safety method statement","09:18"],["Andreas Petersen","raised a site change","Basement slab — revised rebar schedule","08:56"]];
-function Badge({children,tone="neutral"}:{children:any;tone?:string}){return <span className={"nx-badge "+tone}>{children}</span>}
-function Avatar({name}:{name:string}){return <span className="nx-avatar">{name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span>}
-function Bar({value}:{value:number}){return <div className="nx-progress"><span style={{width:value+"%"}}/></div>}
-export default function Workspace(){
- const [role,setRole]=useState<Role>("Executive"),[page,setPage]=useState<Page>("Overview"),[project,setProject]=useState(projects[0]),[tab,setTab]=useState<Tab>("Overview"),[doc,setDoc]=useState<any>(null),[query,setQuery]=useState(""),[theme,setTheme]=useState("light"),[density,setDensity]=useState("comfortable"),[settings,setSettings]=useState(false),[roleMenu,setRoleMenu]=useState(false),[notice,setNotice]=useState(false),[mobile,setMobile]=useState(false),[status,setStatus]=useState("All"),[docStatus,setDocStatus]=useState("All statuses"),[done,setDone]=useState<string[]>([]),[saved,setSaved]=useState<{name:string;status:string}[]>([]),[view,setView]=useState("All work"),[viewName,setViewName]=useState(""),[saveOpen,setSaveOpen]=useState(false),[toast,setToast]=useState("");
- useEffect(()=>{try{const p=JSON.parse(localStorage.getItem("jv-prefs-v2")||"{}");if(p.theme)setTheme(p.theme);if(p.density)setDensity(p.density);if(Array.isArray(p.saved))setSaved(p.saved.filter((x:any)=>x&&typeof x.name==="string"&&typeof x.status==="string"))}catch{}},[]);
- useEffect(()=>{try{localStorage.setItem("jv-prefs-v2",JSON.stringify({theme,density,saved}))}catch{}},[theme,density,saved]);
- const ping=(s:string)=>{setToast(s);window.setTimeout(()=>setToast(""),3000)};
- const go=(p:Page)=>{setPage(p);setQuery("");setMobile(false)};
- const openProject=(p:any)=>{setProject(p);setTab("Overview");go("Projects")};
- const projectRows=useMemo(()=>projects.filter(p=>(status==="All"||p.status===status)&&(p.name+" "+p.id+" "+p.location).toLowerCase().includes(query.toLowerCase())),[status,query]);
- const docRows=docs.filter(d=>(docStatus==="All statuses"||d.status===docStatus)&&(d.name+" "+d.code+" "+d.project).toLowerCase().includes(query.toLowerCase()));
- const taskRows=tasks.filter(t=>role==="Executive"||role==="Administrator"||role==="Project Manager"||t.role===role);
- const nav:Page[]=["Overview","Projects","Documents","Meetings","Tasks","Governance","Team"];
- const titles:Record<Page,string>={Overview:role==="Contractor"?"Your site priorities":role==="Consultant"?"Your technical workspace":role==="Project Manager"?"Your delivery workspace":role==="Administrator"?"Workspace operations":"Portfolio at a glance",Projects:"Project command centre",Documents:"Document workspace",Meetings:"Meetings & decisions",Tasks:"Tasks & actions",Governance:"Governance centre",Team:"People & access"};
- const subtitles:Record<Page,string>={Overview:"A role-aware view of priorities, progress and decisions.",Projects:"Move from portfolio overview into a connected project command centre.",Documents:"Preview controlled information, revisions and approval progress.",Meetings:"Keep conversations, decisions and follow-up actions connected.",Tasks:"Clear ownership, meaningful priorities and visible deadlines.",Governance:"Review sample activity, access boundaries and assurance.",Team:"The people, roles and responsibilities behind delivery."};
- const saveView=()=>{if(!viewName.trim())return;setSaved(a=>[...a.filter(x=>x.name!==viewName.trim()),{name:viewName.trim(),status}]);setView(viewName.trim());setViewName("");setSaveOpen(false);ping("View saved on this device.")};
- const overview=()=> <div className="nx-stack">
-  <section className="nx-welcome"><div><span className="nx-kicker">YOUR JUULVISION WORKSPACE</span><h2>{titles.Overview}</h2><p>{role==="Contractor"?"See the site work and instructions assigned to you.":role==="Consultant"?"See the reviews and technical actions assigned to you.":role==="Project Manager"?"Keep your projects, actions and delivery priorities moving.":role==="Administrator"?"Manage workspace access and keep operations organised.":"See the key projects and decisions that need your attention."}</p></div><div><button className="nx-btn primary" onClick={()=>go(role==="Contractor"||role==="Consultant"?"Tasks":"Projects")}><ArrowUpRight size={15}/> {role==="Contractor"||role==="Consultant"?"View my actions":"View projects"}</button></div></section>
-  <div className="nx-two nx-home-grid"><section className="nx-card"><div className="nx-card-head"><div><span className="nx-kicker">PROJECTS</span><h3>Your projects</h3><p>Choose a project to see its progress and details.</p></div><button className="nx-link" onClick={()=>go("Projects")}>View all <ArrowUpRight size={14}/></button></div>{projects.slice(0,3).map(p=><button className="nx-project-line" key={p.id} onClick={()=>openProject(p)}><span className={"nx-project-mark "+p.color}><Building2 size={18}/></span><span className="nx-project-main"><b>{p.name}</b><small><MapPin size={12}/>{p.location}</small><Bar value={p.progress}/></span><b className="nx-percent">{p.progress}%<small>complete</small></b><Badge tone={p.status==="At risk"?"red":p.status==="In review"?"blue":"green"}>{p.status}</Badge><ChevronRight size={15}/></button>)}</section>
-  <section className="nx-card"><div className="nx-card-head"><div><span className="nx-kicker">NEXT ACTIONS</span><h3>What needs attention</h3><p>Your most important open items.</p></div><Badge tone="blue">{taskRows.length} open</Badge></div>{taskRows.slice(0,3).map(t=><button className="nx-priority" onClick={()=>go("Tasks")}><i className={t.priority==="Critical"?"critical":t.priority==="High"?"high":""}/><span><b>{t.title}</b><small>{t.project} · {t.owner}</small></span><Badge tone={t.priority==="Critical"?"red":t.priority==="High"?"amber":"neutral"}>{t.due}</Badge></button>)}<button className="nx-card-foot" onClick={()=>go("Tasks")}>View all actions <ArrowRight size={14}/></button></section></div>
- </div>;
- const projectCentre=()=> <div className="nx-stack">
-  <div className="nx-project-select"><div><span className="nx-kicker">SELECTED PROJECT</span><h2>{project.name}</h2><p><MapPin size={13}/>{project.location} · {project.id}</p></div><select value={project.id} onChange={e=>{const p=projects.find(x=>x.id===e.target.value);if(p){setProject(p);setTab("Overview")}}}>{projects.map(p=><option value={p.id}>{p.name}</option>)}</select></div>
-  <section className={"nx-project-hero "+project.color}><div><Badge tone={project.status==="At risk"?"red":project.status==="In review"?"blue":"green"}>{project.status}</Badge><Badge>{project.stage}</Badge></div><h2>{project.name}</h2><p>{project.description}</p><footer><span><CalendarDays size={14}/> Started {project.start}</span><span><CalendarCheck size={14}/> Target {project.target}</span><span><Users size={14}/> Lead {project.lead}</span></footer></section>
-  <div className="nx-project-kpis"><div><small>Overall progress</small><b>{project.progress}%</b><Bar value={project.progress}/></div><div><small>Approved budget</small><b>{project.budget}</b><span>Current baseline</span></div><div><small>Actual spend</small><b>{project.spent}</b><span>To date</span></div><div><small>Forecast at completion</small><b>{project.forecast}</b><span className={project.risk==="High"?"negative":"positive"}>{project.risk} forecast risk</span></div></div>
-  <div className="nx-tabs">{(["Overview","Programme","Commercial","Risks","Documents","Decisions","Team"] as Tab[]).map(t=><button className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
-  {tab==="Overview"&&<div className="nx-two"><section className="nx-card"><span className="nx-kicker">DELIVERY CONTROL</span><h3>Project health</h3><div className="nx-health"><b>{project.progress}<small>%</small></b><span><strong>{project.status==="At risk"?"Needs focused intervention":"Delivery progressing"}</strong><small>Progress against the illustrative baseline.</small></span></div>{[["Programme confidence",project.status==="At risk"?"72%":"91%"],["Cost confidence",project.risk==="High"?"68%":"94%"],["Information readiness","88%"]].map(x=><div className="nx-data-row"><span>{x[0]}</span><b>{x[1]}</b></div>)}</section><section className="nx-card"><span className="nx-kicker">NEXT MILESTONES</span><h3>Upcoming delivery gates</h3>{[["Design coordination complete","Completed · 12 Dec 2026","Done"],["Technical package review","Due · 28 Dec 2026","In progress"],["Stage approval","Target · 16 Jan 2027","Upcoming"]].map((x,i)=><div className="nx-milestone"><i className={i===0?"done":i===1?"current":""}/><span><b>{x[0]}</b><small>{x[1]}</small></span><Badge tone={i===0?"green":i===1?"amber":"neutral"}>{x[2]}</Badge></div>)}</section></div>}
-  {tab==="Programme"&&<section className="nx-card"><span className="nx-kicker">PROGRAMME CONTROL</span><h3>Milestone timeline</h3>{[["Concept & feasibility",100],["Design development",100],["Technical coordination",74],["Procurement & award",42],["Construction delivery",project.progress],["Commissioning & handover",12]].map(x=><div className="nx-programme"><b>{x[0]}</b><Bar value={Number(x[1])}/><strong>{x[1]}%</strong></div>)}</section>}
-  {tab==="Commercial"&&<div className="nx-two"><section className="nx-card"><span className="nx-kicker">COST POSITION</span><h3>Commercial summary</h3><div className="nx-big-number">{project.budget}<small>Approved budget</small></div>{[["Actual expenditure",project.spent],["Forecast at completion",project.forecast],["Change exposure",project.risk==="High"?"Elevated":"Within tolerance"]].map(x=><div className="nx-data-row"><span>{x[0]}</span><b>{x[1]}</b></div>)}</section><section className="nx-card"><span className="nx-kicker">COMMERCIAL ACTIONS</span><h3>Items to review</h3><div className="nx-priority"><i className="critical"/><span><b>Variation order 014</b><small>Cost impact review · Pending decision</small></span><Badge tone="red">Critical</Badge></div><div className="nx-priority"><i/><span><b>Monthly cost report</b><small>Reporting cycle · Due 31 Dec</small></span><Badge>Upcoming</Badge></div></section></div>}
-  {tab==="Risks"&&<section className="nx-card"><span className="nx-kicker">RISK REGISTER</span><h3>Current project risks</h3>{[["Long-lead structural materials","Supply chain","High","Procurement team"],["Design coordination interface","Technical","Medium","Lead consultant"],["Weather disruption allowance","Programme","Low","Project manager"]].map(r=><div className="nx-data-row"><span><b>{r[0]}</b><small>{r[1]} · Owner: {r[3]}</small></span><Badge tone={r[2]==="High"?"red":r[2]==="Medium"?"amber":"green"}>{r[2]}</Badge></div>)}</section>}
-  {tab==="Documents"&&<section className="nx-card"><span className="nx-kicker">PROJECT INFORMATION</span><h3>Controlled documents</h3>{docs.filter(d=>d.project===project.name).map(d=><button className="nx-doc-row" onClick={()=>setDoc(d)}><FileText/><span><b>{d.name}</b><small>{d.code} · {d.version}</small></span><Badge tone={d.status==="Approved"?"green":"amber"}>{d.status}</Badge><Eye size={15}/></button>)}</section>}
-  {tab==="Decisions"&&<section className="nx-card"><span className="nx-kicker">DECISION LOG</span><h3>Recent project decisions</h3>{[["D-028","Facade material palette confirmed","Approved","18 Dec 2026"],["D-027","Basement coordination revision","In review","20 Dec 2026"],["D-026","Procurement package sequencing","Recorded","16 Dec 2026"]].map(d=><div className="nx-data-row"><span><b>{d[0]} · {d[1]}</b><small>{d[3]}</small></span><Badge tone={d[2]==="Approved"?"green":"amber"}>{d[2]}</Badge></div>)}</section>}
-  {tab==="Team"&&<section className="nx-card"><span className="nx-kicker">PROJECT TEAM</span><h3>Delivery participants</h3>{people.map(p=><div className="nx-person"><Avatar name={p.name}/><span><b>{p.name}</b><small>{p.role}</small></span><Badge>{p.level}</Badge></div>)}</section>}
- </div>;
- const documentWorkspace=()=> <div className="nx-stack"><section className="nx-doc-hero"><div><span className="nx-kicker">CONTROLLED INFORMATION</span><h2>Everything in its right place.</h2><p>Inspect document details, revisions, classification and approval progress without losing project context.</p></div><div><FileCheck2/><b>1,284</b><small>Controlled records</small></div></section><div className="nx-metrics four">{[[FileText,"1,284","Total documents"],[FileClock,"24","Awaiting review"],[ClipboardList,"16","Pending approval"],[LockKeyhole,"5","Classification levels"]].map(([I,v,l]:any)=><div><I/><b>{v}</b><small>{l}</small></div>)}</div><section className="nx-card"><div className="nx-card-head"><div><span className="nx-kicker">DOCUMENT REGISTER</span><h3>Project information</h3><p>Select a record to inspect preview, revisions and approval chain.</p></div><select value={docStatus} onChange={e=>setDocStatus(e.target.value)}><option>All statuses</option><option>Approved</option><option>In review</option><option>Pending approval</option><option>Draft</option></select></div>{docRows.map(d=><button className="nx-doc-row" onClick={()=>setDoc(d)}><span className="nx-file-icon"><FileText/></span><span><b>{d.name}</b><small>{d.code} · {d.project}</small></span><span className="nx-version">{d.version}<small>{d.size}</small></span><Badge tone={d.status==="Approved"?"green":d.status==="Draft"?"neutral":"amber"}>{d.status}</Badge><span className="nx-owner"><Avatar name={d.owner}/>{d.owner}</span><ChevronRight size={15}/></button>)}<div className="nx-muted-foot">Sample records only · private document storage is not connected</div></section></div>;
- const taskWorkspace=()=> <section className="nx-card"><div className="nx-card-head"><div><span className="nx-kicker">ACTION REGISTER</span><h3>Work that moves delivery forward</h3><p>Mark sample tasks complete to test the interaction.</p></div><Badge>{taskRows.length} assigned</Badge></div>{taskRows.map(t=><div className={"nx-task "+(done.includes(t.title)?"complete":"")}><button onClick={()=>setDone(a=>a.includes(t.title)?a.filter(x=>x!==t.title):[...a,t.title])}>{done.includes(t.title)&&<Check size={13}/>}</button><span><b>{t.title}</b><small>{t.project} · {t.owner}</small></span><Badge tone={t.priority==="Critical"?"red":t.priority==="High"?"amber":"neutral"}>{t.priority}</Badge><small>{t.due}</small></div>)}</section>;
- const content=page==="Overview"?overview():page==="Projects"?projectCentre():page==="Documents"?documentWorkspace():page==="Tasks"?taskWorkspace():page==="Meetings"? <div className="nx-stack"><div className="nx-filter">{["All","Upcoming","Completed"].map(x=><button onClick={()=>setStatus(x)} className={status===x?"active":""}>{x}</button>)}</div>{meetings.filter(m=>status==="All"||(status==="Upcoming"&&m.status!=="Completed")||(status==="Completed"&&m.status==="Completed")).map(m=><section className="nx-card nx-meeting"><div className="nx-date"><b>{m.date.split(" ")[0]}</b><small>{m.date.split(" ")[1]}</small></div><span><b>{m.title}</b><small>{m.project} · {m.time}</small></span><Badge tone={m.status==="Completed"?"green":"blue"}>{m.status}</Badge></section>)}</div>:page==="Governance"? <div className="nx-stack"><section className="nx-governance"><ShieldCheck/><span><b>Governance and assurance workspace</b><small>Sample activity and access boundaries. Production enforcement requires server-side controls.</small></span><Badge tone="green">Policy preview</Badge></section><section className="nx-card"><span className="nx-kicker">RECENT ACTIVITY</span><h3>Workspace event register</h3>{events.map(e=><div className="nx-data-row"><span><b>{e[0]}</b><small>{e[1]} · {e[2]}</small></span><small>{e[3]}</small></div>)}</section><section className="nx-card"><span className="nx-kicker">ACCESS MODEL</span><h3>Information classification</h3><div className="nx-levels">{["Site team · Level 1","Coordinators · Level 2","Discipline leads · Level 3","Project leadership · Level 4","Executive leadership · Level 5"].map((x,i)=><div><small>LEVEL 0{i+1}</small><b>{x}</b></div>)}</div></section></div>:<section className="nx-card"><span className="nx-kicker">WORKSPACE DIRECTORY</span><h3>People behind delivery</h3>{people.map(p=><div className="nx-person"><Avatar name={p.name}/><span><b>{p.name}</b><small>{p.role}</small></span><Badge>{p.level}</Badge></div>)}</section>;
- return <main className={"nx-app "+theme+" "+density}>
- <aside className={"nx-sidebar "+(mobile?"open":"")}><div className="nx-brand"><span>J</span><b>JUUL<span>VISION</span><small>PROJECT INTELLIGENCE</small></b><button onClick={()=>setMobile(false)}><X size={17}/></button></div><button className="nx-org" onClick={()=>ping("Organisation switching will be enabled later.")}><i>JV</i><span><b>JuulVision Group</b><small>Enterprise workspace</small></span><ChevronDown size={14}/></button><label>YOUR WORKSPACE</label>{nav.filter(n=>access[role].includes(n)).map(n=><button className={"nx-nav "+(page===n?"active":"")} onClick={()=>go(n)}>{n==="Overview"?<LayoutDashboard/>:n==="Projects"?<FolderKanban/>:n==="Documents"?<FileText/>:n==="Meetings"?<CalendarDays/>:n==="Tasks"?<ListTodo/>:n==="Governance"?<ShieldCheck/>:<Users/>}{n==="Overview"?"Home":n}{n==="Tasks"&&<em>4</em>}</button>)}<div className="nx-sidebar-bottom"><span><ShieldCheck size={15}/> Role-aware workspace</span><button onClick={()=>setRoleMenu(!roleMenu)}><Avatar name={role}/><span><b>{role}</b><small>Preview role</small></span></button></div></aside>
- {mobile&&<button className="nx-scrim" onClick={()=>setMobile(false)}/>}
- <section className="nx-main"><header className="nx-top"><div><button className="nx-mobile" onClick={()=>setMobile(true)}><Menu/></button><span>Workspace</span><ChevronRight size={13}/><b>{page}</b></div><section className="nx-top-right"><label className="nx-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects, documents..."/><kbd><Command size={10}/> K</kbd></label><button className="nx-top-btn" onClick={()=>setNotice(!notice)}><Bell/></button><button className="nx-top-btn" onClick={()=>setSettings(!settings)}><Settings2/></button><button className="nx-user" onClick={()=>setRoleMenu(!roleMenu)}><Avatar name={role}/><span><b>{role}</b><small>Workspace view</small></span><ChevronDown size={13}/></button>
- {settings&&<div className="nx-pop"><div className="nx-pop-head"><b>Personalise workspace</b><button onClick={()=>setSettings(false)}><X size={14}/></button></div><p>Preferences save automatically on this device.</p><label>Appearance</label><div className="nx-toggle"><button className={theme==="light"?"selected":""} onClick={()=>setTheme("light")}><Sun size={13}/> Light</button><button className={theme==="dark"?"selected":""} onClick={()=>setTheme("dark")}><Moon size={13}/> Dark</button></div><label>Density</label><div className="nx-toggle"><button className={density==="comfortable"?"selected":""} onClick={()=>setDensity("comfortable")}>Comfortable</button><button className={density==="compact"?"selected":""} onClick={()=>setDensity("compact")}>Compact</button></div></div>}
- {roleMenu&&<div className="nx-pop nx-role-pop"><div className="nx-pop-head"><b>Switch role perspective</b><button onClick={()=>setRoleMenu(false)}><X size={14}/></button></div>{roles.map(r=><button className={role===r?"selected":""} onClick={()=>{setRole(r);if(!access[r].includes(page))setPage("Overview");setRoleMenu(false);ping("Workspace view changed to "+r)}}><span><b>{r}</b><small>{r==="Executive"?"Portfolio and strategic oversight":r==="Project Manager"?"Delivery coordination":r==="Consultant"?"Technical reviews":r==="Contractor"?"Site execution":"Workspace administration"}</small></span>{role===r&&<Check size={14}/>}</button>)}</div>}
- {notice&&<div className="nx-pop nx-notice"><div className="nx-pop-head"><b>Notifications</b><button onClick={()=>setNotice(false)}><X size={14}/></button></div><p><b>Variation order 014</b><small>Approval requested · North Quay</small></p><p><b>Structural specification</b><small>Technical review awaiting feedback</small></p><p><b>Design coordination</b><small>Meeting scheduled for tomorrow</small></p><button onClick={()=>{go("Tasks");setNotice(false)}}>View action items <ArrowRight size={14}/></button></div>}</section></header>
- <div className="nx-page"><div className="nx-page-head"><div><span className="nx-kicker">JUULVISION / {page.toUpperCase()}</span><h1>{titles[page]}</h1><p>{subtitles[page]}</p></div><span className="nx-demo"><i/> DEMO DATA</span></div>
- {page==="Projects"&&<div className="nx-project-toolbar"><div className="nx-filter">{["All","On track","At risk","In review"].map(x=><button className={status===x?"active":""} onClick={()=>setStatus(x)}>{x}</button>)}</div><div className="nx-saved"><select value={view} onChange={e=>{setView(e.target.value);const chosen=saved.find(x=>x.name===e.target.value);setStatus(chosen?chosen.status:"All");}}><option>All work</option>{saved.map(s=><option value={s.name}>{s.name}</option>)}</select><button onClick={()=>setSaveOpen(!saveOpen)}>Save view <Plus size={13}/></button>{saveOpen&&<div className="nx-save-input"><input value={viewName} onChange={e=>setViewName(e.target.value)} placeholder="Name this view"/><button onClick={saveView}><Check size={14}/></button></div>}</div></div>}
- {page==="Projects"&&<div className="nx-portfolio">{projectRows.filter(p=>status==="All"||p.status===status).map(p=><button className={"nx-project-card "+(project.id===p.id?"selected":"")} onClick={()=>openProject(p)}><div className={"nx-art "+p.color}><small>{p.id}</small><Building2 size={34}/><span>{p.stage}</span></div><div className="nx-project-card-body"><b>{p.name}</b><small><MapPin size={12}/>{p.location}</small><div><Badge tone={p.status==="At risk"?"red":p.status==="In review"?"blue":"green"}>{p.status}</Badge><Badge tone={p.risk==="High"?"red":"amber"}>{p.risk} risk</Badge></div><span className="nx-card-progress">Delivery progress <b>{p.progress}%</b></span><Bar value={p.progress}/><footer>Project lead <b>{p.lead}</b></footer></div></button>)}</div>}
- {page!=="Projects"&&content}
- {page==="Projects"&&<div className="nx-project-hint"><Layers3 size={15}/> Select a project card to open its command centre, programme, commercial position, risks and decisions.</div>}
- <footer className="nx-footer">JUULVISION · BUILT FOR ACCOUNTABLE PROJECT DELIVERY <span>DEMONSTRATION DATA · NOT CONNECTED TO LIVE SYSTEMS</span></footer></div></section>
- {doc&&<div className="nx-modal-back" onClick={()=>setDoc(null)}><section className="nx-doc-modal" onClick={e=>e.stopPropagation()}><header><div className="nx-file-icon"><FileText size={22}/></div><span><small>DOCUMENT INSPECTOR</small><b>{doc.name}</b><em>{doc.code} · {doc.project}</em></span><button onClick={()=>setDoc(null)}><X/></button></header><div className="nx-modal-body"><div className="nx-preview"><div className="nx-paper"><b>JUULVISION <small>CONTROLLED INFORMATION</small></b><hr/><div><FileText size={45}/><strong>{doc.type} PREVIEW</strong><small>Sample document representation</small></div><i/><i/><i/><footer>{doc.code} · {doc.version}</footer></div><small>Preview placeholder — original file content is not stored in this prototype.</small></div><aside><label>DOCUMENT DETAILS</label><p>{doc.summary}</p>{[["Current version",doc.version],["Classification",doc.level],["Status",doc.status],["Owner",doc.owner],["File size",doc.size]].map(x=><div className="nx-detail"><small>{x[0]}</small><b>{x[1]}</b></div>)}<label>APPROVAL PATH</label>{["Submitted for review","Technical review","Final approval"].map((x,i)=><div className="nx-approval"><CheckCircle2 size={15}/><span><b>{x}</b><small>{i===0?"Document owner · Complete":doc.status==="Approved"?"Reviewed and accepted":"Awaiting reviewer action"}</small></span></div>)}<label>REVISION HISTORY</label>{doc.revisions.map((r:any)=><div className="nx-revision"><History size={14}/><span><b>{r[0]} · {r[1]}</b><small>{r[2]} · {r[3]}</small></span></div>)}</aside></div><footer><span><LockKeyhole size={14}/> Sample preview and workflow — not live document storage.</span><button className="nx-btn secondary" onClick={()=>ping("Download is disabled until private document storage is connected.")}><Download size={14}/> Download unavailable</button><button className="nx-btn primary" onClick={()=>{setDoc(null);ping("Review actions will be enabled with permissions and storage.")}}>Open review workflow <ArrowUpRight size={14}/></button></footer></section></div>}
- {toast&&<div className="nx-toast"><CheckCircle2 size={16}/>{toast}</div>}
- </main>;
+
+
+type Project = (typeof projects)[number];
+type Document = (typeof docs)[number];
+type Role = "Project Manager" | "Consultant" | "Contractor" | "Administrator";
+type Page = "Home" | "Projects" | "Documents" | "Tasks" | "Meetings" | "Team" | "Governance";
+type Tab = "Overview" | "Programme" | "Commercial" | "Risks" | "Documents" | "Decisions" | "Team";
+type Theme = "light" | "blue" | "dark";
+type TextSize = "standard" | "large";
+const roles: Role[] = ["Project Manager", "Consultant", "Contractor", "Administrator"];
+const navigation = [
+  {name:"Home", icon:LayoutDashboard}, {name:"Projects", icon:FolderKanban},
+  {name:"Tasks", icon:ListTodo}, {name:"Documents", icon:FileText},
+  {name:"Meetings", icon:CalendarDays}, {name:"Team", icon:Users},
+  {name:"Governance", icon:ShieldCheck},
+] as const;
+const tabs: Tab[] = ["Overview","Programme","Commercial","Risks","Documents","Decisions","Team"];
+const allowed: Record<Role, Page[]> = {
+  "Project Manager":["Home","Projects","Tasks","Documents","Meetings","Team","Governance"],
+  Consultant:["Home","Projects","Tasks","Documents","Meetings"],
+  Contractor:["Home","Projects","Tasks","Documents","Meetings"],
+  Administrator:["Home","Projects","Tasks","Documents","Meetings","Team","Governance"],
+};
+const pageDescriptions: Record<Page, string> = {
+  Home:"Find your projects and the work that needs your attention.",
+  Projects:"Choose a project to see its progress, programme and documents.",
+  Tasks:"Review outstanding work and mark tasks complete.",
+  Documents:"Find project documents, versions and approval status.",
+  Meetings:"See scheduled and completed project meetings.",
+  Team:"Find the people working on your projects.",
+  Governance:"Review sample activity and information access levels.",
+};
+function tone(status: string) {
+  if (["On track","Approved","Completed","Done","Low","Recorded"].includes(status)) return "good";
+  if (["At risk","Critical","High"].includes(status)) return "danger";
+  if (["Pending approval","In review","Medium","In progress","Draft"].includes(status)) return "warning";
+  return "info";
+}
+function Status({value}:{value:string}) {
+  return <span className={"jv-status "+tone(value)}>{value}</span>;
+}
+function Progress({value}:{value:number}) {
+  return <div className="jv-progress" role="progressbar" aria-label="Project progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}><span style={{width:value+"%"}}/></div>;
+}
+function Empty({message,reset}:{message:string;reset?:()=>void}) {
+  return <div className="jv-empty"><p>{message}</p>{reset&&<button className="jv-secondary" onClick={reset}>Clear filters</button>}</div>;
+}
+function Panel({title,children,action}:{title:string;children:React.ReactNode;action?:React.ReactNode}) {
+  return <section className="jv-panel"><div className="jv-panel-heading"><h2>{title}</h2>{action}</div>{children}</section>;
+}
+function ProjectRow({project,onOpen}:{project:Project;onOpen:()=>void}) {
+  return <button type="button" className="jv-project-row" onClick={onOpen}>
+    <span className="jv-icon-block"><Building2 aria-hidden="true"/></span>
+    <span className="jv-row-content"><strong>{project.name}</strong><small>{project.location}</small><span className="jv-progress-line"><Progress value={project.progress}/><span>{project.progress}%</span></span></span>
+    <Status value={project.status}/><ChevronRight className="jv-arrow" aria-hidden="true"/>
+  </button>;
+}
+function DocumentRow({document,onOpen}:{document:Document;onOpen:()=>void}) {
+  return <button type="button" className="jv-document-row" onClick={onOpen}>
+    <span className="jv-icon-block"><FileText aria-hidden="true"/></span>
+    <span className="jv-row-content"><strong>{document.name}</strong><small>{document.project} · {document.code}</small></span>
+    <span className="jv-doc-version">{document.version} <small>{document.type} · {document.size}</small></span>
+    <Status value={document.status}/><ChevronRight className="jv-arrow" aria-hidden="true"/>
+  </button>;
+}
+function People() {
+  return <div className="jv-list">{people.map(p=><div className="jv-data-row" key={p.name}><span className="jv-initials" aria-hidden="true">{p.name.split(" ").map(n=>n[0]).join("")}</span><span className="jv-row-content"><strong>{p.name}</strong><small>{p.role}</small></span><Status value={p.level}/></div>)}</div>;
+}
+function DocumentDialog({document,onClose}:{document:Document;onClose:()=>void}) {
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close();};},[]);
+  return <dialog ref={ref} className="jv-dialog" aria-labelledby="jv-document-title" onCancel={e=>{e.preventDefault();onClose();}}>
+    <div className="jv-dialog-heading"><div><p className="jv-muted">Document details</p><h2 id="jv-document-title">{document.name}</h2><p>{document.project} · {document.code}</p></div><button className="jv-secondary" onClick={onClose}><X size={19} aria-hidden="true"/> Close</button></div>
+    <div className="jv-dialog-body">
+      <div className="jv-document-preview"><FileText size={48} aria-hidden="true"/><strong>{document.type} document</strong><p>Sample record. The original file is not connected yet.</p></div>
+      <h3>About this document</h3><p>{document.summary}</p>
+      <dl className="jv-detail-list">{[["Version",document.version],["Classification",document.level],["Status",document.status],["Owner",document.owner],["File size",document.size]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <h3>Approval path</h3>
+      <ol className="jv-approval-list"><li>Submitted for review</li><li>Technical review {document.status==="Approved"?"— complete":"— awaiting action"}</li><li>Final approval {document.status==="Approved"?"— complete":"— pending"}</li></ol>
+      <h3>Revision history</h3>
+      {document.revisions.map(([version,status,date,owner])=><div className="jv-data-row" key={version}><span className="jv-row-content"><strong>{version} · {status}</strong><small>{date} · {owner}</small></span></div>)}
+    </div>
+    <div className="jv-dialog-footer"><p>Viewing a demonstration record. Downloads and review actions require database and storage integration.</p><button className="jv-primary" onClick={onClose}>Done</button></div>
+  </dialog>;
+}
+
+export default function Workspace() {
+  const [page,setPage]=useState<Page>("Home");
+  const [role,setRole]=useState<Role>("Project Manager");
+  const [theme,setTheme]=useState<Theme>("light");
+  const [textSize,setTextSize]=useState<TextSize>("standard");
+  const [loaded,setLoaded]=useState(false);
+  const [mobileOpen,setMobileOpen]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [project,setProject]=useState<Project|null>(null);
+  const [tab,setTab]=useState<Tab>("Overview");
+  const [document,setDocument]=useState<Document|null>(null);
+  const [projectSearch,setProjectSearch]=useState("");
+  const [projectStatus,setProjectStatus]=useState("All");
+  const [docSearch,setDocSearch]=useState("");
+  const [docStatus,setDocStatus]=useState("All");
+  const [meetingFilter,setMeetingFilter]=useState("All");
+  const [taskFilter,setTaskFilter]=useState("Open");
+  const [done,setDone]=useState<string[]>([]);
+  const [saved,setSaved]=useState<{name:string;status:string}[]>([]);
+  const [savedName,setSavedName]=useState("");
+  const [saveOpen,setSaveOpen]=useState(false);
+  const [savedView,setSavedView]=useState("");
+  const [message,setMessage]=useState("");
+  const heading=useRef<HTMLHeadingElement>(null);
+  const settingsRef=useRef<HTMLDialogElement>(null);
+  const documentTrigger=useRef<HTMLElement|null>(null);
+
+  useEffect(()=>{
+    try {
+      const value=JSON.parse(localStorage.getItem("jv-friendly-v1")||"{}");
+      if(["light","blue","dark"].includes(value.theme))setTheme(value.theme);
+      if(["standard","large"].includes(value.textSize))setTextSize(value.textSize);
+      if(roles.includes(value.role))setRole(value.role);
+      if(Array.isArray(value.done))setDone(value.done.filter((x:unknown)=>typeof x==="string"));
+      if(Array.isArray(value.saved))setSaved(value.saved.filter((x:unknown):x is {name:string;status:string}=>!!x&&typeof x==="object"&&"name" in x&&typeof x.name==="string"&&"status" in x&&typeof x.status==="string"));
+    } catch {}
+    setLoaded(true);
+  },[]);
+  useEffect(()=>{
+    if(loaded)try{localStorage.setItem("jv-friendly-v1",JSON.stringify({theme,textSize,role,done,saved}));}catch{}
+  },[loaded,theme,textSize,role,done,saved]);
+  useEffect(()=>{
+    const dialog=settingsRef.current;
+    if(settingsOpen&&dialog&&!dialog.open)dialog.showModal();
+    if(!settingsOpen&&dialog?.open)dialog.close();
+  },[settingsOpen]);
+
+  const operationalTasks=tasks.filter(t=>t.role!=="Executive"&&(role==="Project Manager"||role==="Administrator"||t.role===role));
+  const openTasks=operationalTasks.filter(t=>!done.includes(t.title));
+  const projectRows=projects.filter(p=>(projectStatus==="All"||p.status===projectStatus)&&[p.name,p.id,p.location].join(" ").toLowerCase().includes(projectSearch.trim().toLowerCase()));
+  const docRows=docs.filter(d=>(docStatus==="All"||d.status===docStatus)&&[d.name,d.code,d.project,d.owner].join(" ").toLowerCase().includes(docSearch.trim().toLowerCase()));
+  const taskRows=operationalTasks.filter(t=>taskFilter==="All"||(taskFilter==="Completed"?done.includes(t.title):!done.includes(t.title)));
+  const meetingRows=meetings.filter(m=>meetingFilter==="All"||(meetingFilter==="Completed"?m.status==="Completed":m.status!=="Completed"));
+  const focusHeading=()=>window.requestAnimationFrame(()=>{heading.current?.focus();heading.current?.scrollIntoView({block:"start"});});
+  const go=(destination:Page)=>{
+    setPage(destination);setMobileOpen(false);setMessage("");
+    if(destination==="Projects"){setProject(null);setTab("Overview");}
+    focusHeading();
+  };
+  const openProject=(p:Project)=>{setProject(p);setPage("Projects");setTab("Overview");setMobileOpen(false);focusHeading();};
+  const backToProjects=()=>{setProject(null);setTab("Overview");focusHeading();};
+  const openDocument=(d:Document)=>{documentTrigger.current=window.document.activeElement as HTMLElement;setDocument(d);};
+  const closeDocument=()=>{setDocument(null);window.requestAnimationFrame(()=>documentTrigger.current?.focus());};
+  const changeRole=(next:Role)=>{setRole(next);if(!allowed[next].includes(page))go("Home");setMessage("Workspace preview changed to "+next+".");};
+  const toggleTask=(title:string)=>{
+    const completed=done.includes(title);
+    setDone(previous=>completed?previous.filter(x=>x!==title):[...previous,title]);
+    setMessage(completed?"Task reopened.":"Task marked complete on this device.");
+  };
+  const clearProjects=()=>{setProjectStatus("All");setProjectSearch("");setSavedView("");};
+  const clearDocuments=()=>{setDocSearch("");setDocStatus("All");};
+  const saveView=()=>{
+    const name=savedName.trim();
+    if(!name)return;
+    setSaved(previous=>[...previous.filter(v=>v.name!==name),{name,status:projectStatus}]);
+    setSavedView(name);setSavedName("");setSaveOpen(false);setMessage("Project filter saved on this device.");
+  };
+  const projectDetail=(p:Project)=><>
+    <div className="jv-project-summary">
+      <div className="jv-project-summary-top"><div><span className="jv-eyebrow">{p.id} · {p.stage}</span><p className="jv-location"><MapPin size={19} aria-hidden="true"/> {p.location}</p></div><Status value={p.status}/></div>
+      <p>{p.description}</p>
+      <div className="jv-project-meta"><span>Project lead <strong>{p.lead}</strong></span><span>Started <strong>{p.start}</strong></span><span>Target date <strong>{p.target}</strong></span></div>
+      <div className="jv-project-progress"><span>Overall progress <strong>{p.progress}%</strong></span><Progress value={p.progress}/></div>
+    </div>
+    <nav className="jv-project-tabs" aria-label="Project sections">{tabs.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+    {tab==="Overview"&&<div className="jv-two">
+      <Panel title="Project health"><div className="jv-health"><strong>{p.progress}%</strong><span>{p.status==="At risk"?"Needs attention":"Delivery progressing"}<small>Progress against the sample baseline</small></span></div>{[["Programme confidence",p.status==="At risk"?"72%":"91%"],["Cost confidence",p.risk==="High"?"68%":"94%"],["Information readiness","88%"]].map(([label,value])=><div className="jv-data-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</Panel>
+      <Panel title="Upcoming milestones">{[["Design coordination complete","12 Dec 2026","Completed"],["Technical package review","28 Dec 2026","In progress"],["Stage approval","16 Jan 2027","Upcoming"]].map(([title,date,status])=><div className="jv-data-row" key={title}><span className="jv-row-content"><strong>{title}</strong><small>{date}</small></span><Status value={status}/></div>)}</Panel>
+    </div>}
+    {tab==="Programme"&&<Panel title="Milestone progress">{([["Concept & feasibility",100],["Design development",100],["Technical coordination",74],["Procurement & award",42],["Construction delivery",p.progress],["Commissioning & handover",12]] as [string,number][]).map(([label,value])=><div className="jv-programme" key={label}><strong>{label}</strong><Progress value={value}/><span>{value}%</span></div>)}</Panel>}
+    {tab==="Commercial"&&<div className="jv-two"><Panel title="Costs and budget">{[["Approved budget",p.budget],["Actual expenditure",p.spent],["Forecast at completion",p.forecast],["Change exposure",p.risk==="High"?"Elevated":"Within tolerance"]].map(([label,value])=><div className="jv-data-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</Panel><Panel title="Commercial actions"><div className="jv-data-row"><span className="jv-row-content"><strong>Variation order 014</strong><small>Cost impact review · Pending decision</small></span><Status value="Critical"/></div><div className="jv-data-row"><span className="jv-row-content"><strong>Monthly cost report</strong><small>Due 31 Dec</small></span><Status value="Upcoming"/></div></Panel></div>}
+    {tab==="Risks"&&<Panel title="Current project risks">{[["Long-lead structural materials","Supply chain · Procurement team","High"],["Design coordination interface","Technical · Lead consultant","Medium"],["Weather disruption allowance","Programme · Project manager","Low"]].map(([title,owner,status])=><div className="jv-data-row" key={title}><span className="jv-row-content"><strong>{title}</strong><small>{owner}</small></span><Status value={status}/></div>)}</Panel>}
+    {tab==="Documents"&&<Panel title="Project documents">{docs.filter(d=>d.project===p.name).map(d=><DocumentRow key={d.code} document={d} onOpen={()=>openDocument(d)}/>)}{!docs.some(d=>d.project===p.name)&&<Empty message="No sample documents for this project."/>}</Panel>}
+    {tab==="Decisions"&&<Panel title="Project decisions">{[["D-028","Facade material palette confirmed","Approved","18 Dec 2026"],["D-027","Basement coordination revision","In review","20 Dec 2026"],["D-026","Procurement package sequencing","Recorded","16 Dec 2026"]].map(([id,title,status,date])=><div className="jv-data-row" key={id}><span className="jv-row-content"><strong>{title}</strong><small>{id} · {date}</small></span><Status value={status}/></div>)}</Panel>}
+    {tab==="Team"&&<Panel title="Project team"><People/></Panel>}
+  </>;
+  return <div className={"jv-app jv-theme-"+theme+" jv-text-"+textSize}>
+    <a className="jv-skip" href="#jv-main">Skip to content</a>
+    <aside className={"jv-sidebar"+(mobileOpen?" jv-sidebar-open":"")}>
+      <div className="jv-brand"><span className="jv-logo" aria-hidden="true">JV</span><span><strong>JuulVision</strong><small>Project workspace</small></span><button className="jv-mobile-toggle" aria-expanded={mobileOpen} aria-controls="jv-navigation" onClick={()=>setMobileOpen(v=>!v)}><Menu size={21} aria-hidden="true"/> Menu</button></div>
+      <nav className="jv-navigation" id="jv-navigation" aria-label="Main navigation">
+        {navigation.filter(n=>allowed[role].includes(n.name)).map(({name,icon:Icon})=><button key={name} aria-current={page===name?"page":undefined} className={"jv-nav-item"+(page===name?" active":"")} onClick={()=>go(name)}><Icon size={22} aria-hidden="true"/><span>{name}</span>{name==="Tasks"&&openTasks.length>0&&<span className="jv-nav-count">{openTasks.length}</span>}</button>)}
+        <div className="jv-nav-divider"/>
+        <button className="jv-nav-item" onClick={()=>{setSettingsOpen(true);setMobileOpen(false);}}><Settings2 size={22} aria-hidden="true"/><span>Settings</span></button>
+      </nav>
+      <div className="jv-sidebar-foot"><span className="jv-initials" aria-hidden="true">JV</span><span><strong>{role}</strong><small>Demo workspace</small></span></div>
+    </aside>
+    <div className="jv-content">
+      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
+      <main id="jv-main" className="jv-main">
+        {page==="Projects"&&project&&<button className="jv-back" onClick={backToProjects}><ArrowLeft size={20} aria-hidden="true"/> All projects</button>}
+        <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":pageDescriptions[page]}</p></div></div>
+        <div role="status" aria-live="polite" className="jv-announcement">{message}</div>
+        {page==="Home"&&<>
+          <section className="jv-welcome"><div><h2>Welcome to JuulVision</h2><p>Choose what you would like to work on today.</p><div className="jv-welcome-actions"><button className="jv-primary" onClick={()=>go("Projects")}><FolderKanban size={22} aria-hidden="true"/> View projects <ArrowRight size={19} aria-hidden="true"/></button><button className="jv-secondary" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><ClipboardList size={22} aria-hidden="true"/> View tasks</button></div></div><div className="jv-welcome-icon" aria-hidden="true"><Building2 size={88} strokeWidth={1.2}/></div></section>
+          <section className="jv-summary" aria-label="Workspace summary">
+            <button onClick={()=>go("Projects")}><span className="jv-summary-icon"><FolderKanban aria-hidden="true"/></span><span><strong>{projects.length}</strong><span>Active projects</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
+            <button onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-summary-icon jv-summary-green"><ListTodo aria-hidden="true"/></span><span><strong>{openTasks.length}</strong><span>Open tasks</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
+            <button onClick={()=>go("Meetings")}><span className="jv-summary-icon"><CalendarDays aria-hidden="true"/></span><span><strong>{meetings.filter(m=>m.status!=="Completed").length}</strong><span>Upcoming meetings</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
+          </section>
+          <div className="jv-two jv-home-panels"><Panel title="Your projects" action={<button className="jv-link" onClick={()=>go("Projects")}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{projects.slice(0,3).map(p=><ProjectRow key={p.id} project={p} onOpen={()=>openProject(p)}/>)}</Panel>
+          <Panel title="Tasks needing attention" action={<button className="jv-link" onClick={()=>{setTaskFilter("Open");go("Tasks");}}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{openTasks.slice(0,3).map(t=><button key={t.title} className="jv-attention-row" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span><span className="jv-due"><Status value={t.priority}/><small>{t.due}</small></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>)}{!openTasks.length&&<Empty message="You have no open sample tasks."/>}</Panel></div>
+        </>}
+        {page==="Projects"&&(project?projectDetail(project):<>
+          <div className="jv-controls"><label>Find a project<input type="search" placeholder="Name, location or project number" value={projectSearch} onChange={e=>setProjectSearch(e.target.value)}/></label><label>Project status<select value={projectStatus} onChange={e=>{setProjectStatus(e.target.value);setSavedView("");}}>{["All","On track","At risk","In review"].map(s=><option key={s}>{s}</option>)}</select></label>
+            <label>Saved filters<select value={savedView} onChange={e=>{setSavedView(e.target.value);setProjectStatus(saved.find(v=>v.name===e.target.value)?.status||"All");}}><option value="">All filters</option>{saved.map(v=><option key={v.name}>{v.name}</option>)}</select></label><button className="jv-secondary" onClick={()=>setSaveOpen(v=>!v)}>{saveOpen?"Cancel":"Save filter"}</button>
+          </div>
+          {saveOpen&&<form className="jv-save-form" onSubmit={e=>{e.preventDefault();saveView();}}><label>Name this filter<input required value={savedName} maxLength={60} onChange={e=>setSavedName(e.target.value)} placeholder="e.g. At-risk projects"/></label><button className="jv-primary" type="submit">Save</button></form>}
+          <p className="jv-results">{projectRows.length} {projectRows.length===1?"project":"projects"}</p>
+          <div className="jv-project-list">{projectRows.map(p=><button key={p.id} className="jv-project-card" onClick={()=>openProject(p)}><span className="jv-card-top"><span className="jv-icon-block"><Building2 aria-hidden="true"/></span><Status value={p.status}/></span><strong>{p.name}</strong><span className="jv-location"><MapPin size={17} aria-hidden="true"/>{p.location}</span><span className="jv-muted">{p.id} · {p.stage}</span><span className="jv-card-progress"><span>Progress</span><strong>{p.progress}%</strong></span><Progress value={p.progress}/><span className="jv-card-bottom"><span>Lead: {p.lead}</span><span>Open project <ArrowRight size={18} aria-hidden="true"/></span></span></button>)}</div>
+          {!projectRows.length&&<Empty message="No projects match your search." reset={clearProjects}/>}
+        </>)}
+        {page==="Documents"&&<>
+          <div className="jv-controls"><label>Find a document<input type="search" placeholder="Document name, code or project" value={docSearch} onChange={e=>setDocSearch(e.target.value)}/></label><label>Approval status<select value={docStatus} onChange={e=>setDocStatus(e.target.value)}>{["All","Approved","In review","Pending approval","Draft"].map(s=><option key={s}>{s}</option>)}</select></label><button className="jv-secondary" onClick={clearDocuments}>Clear filters</button></div>
+          <Panel title={docRows.length+" "+(docRows.length===1?"document":"documents")}>{docRows.map(d=><DocumentRow key={d.code} document={d} onOpen={()=>openDocument(d)}/>)}{!docRows.length&&<Empty message="No documents match your search." reset={clearDocuments}/>}</Panel>
+        </>}
+        {page==="Tasks"&&<>
+          <div className="jv-controls"><label>Show tasks<select value={taskFilter} onChange={e=>setTaskFilter(e.target.value)}>{["Open","Completed","All"].map(s=><option key={s}>{s}</option>)}</select></label></div>
+          <Panel title={taskFilter==="Open"?"Open tasks":taskFilter==="Completed"?"Completed tasks":"All tasks"}>{taskRows.map(t=><div className={"jv-task-row"+(done.includes(t.title)?" complete":"")} key={t.title}><label className="jv-task-check"><input type="checkbox" checked={done.includes(t.title)} onChange={()=>toggleTask(t.title)}/><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span></label><Status value={done.includes(t.title)?"Completed":t.priority}/><span className="jv-task-date">Due: {t.due}</span></div>)}{!taskRows.length&&<Empty message={taskFilter==="Open"?"No open tasks. You are up to date.":"No tasks in this view."}/>}</Panel>
+          <p className="jv-help">Task changes are saved on this device only until the database is connected.</p>
+        </>}
+        {page==="Meetings"&&<>
+          <div className="jv-controls"><label>Meeting status<select value={meetingFilter} onChange={e=>setMeetingFilter(e.target.value)}>{["All","Upcoming","Completed"].map(s=><option key={s}>{s}</option>)}</select></label></div>
+          <Panel title="Project meetings">{meetingRows.map(m=><div className="jv-data-row jv-meeting-row" key={m.title}><span className="jv-date"><strong>{m.date.split(" ")[0]}</strong><small>{m.date.split(" ")[1]}</small></span><span className="jv-row-content"><strong>{m.title}</strong><small>{m.project} · {m.time}</small></span><Status value={m.status}/></div>)}{!meetingRows.length&&<Empty message="No meetings in this view."/>}</Panel>
+        </>}
+        {page==="Team"&&<Panel title="Project team directory"><People/></Panel>}
+        {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership","Executive leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">These are sample classifications. Real access control is not enforced yet.</p></Panel></div>}
+        <footer className="jv-footer"><span>JuulVision</span><span>Demonstration workspace · Not connected to live systems</span></footer>
+      </main>
+    </div>
+    <dialog ref={settingsRef} className="jv-dialog jv-settings-dialog" aria-labelledby="jv-settings-title" onCancel={e=>{e.preventDefault();setSettingsOpen(false);}}>
+      <div className="jv-dialog-heading"><div><h2 id="jv-settings-title">Workspace settings</h2><p>Choose a display that is comfortable for you.</p></div><button className="jv-secondary" onClick={()=>setSettingsOpen(false)}><X size={19} aria-hidden="true"/> Close</button></div>
+      <div className="jv-dialog-body">
+        <fieldset><legend>Appearance</legend><div className="jv-setting-options">{(["light","blue","dark"] as Theme[]).map(t=><label className={"jv-choice "+(theme===t?"selected":"")} key={t}><input type="radio" name="theme" checked={theme===t} onChange={()=>setTheme(t)}/><span className={"jv-theme-swatch "+t}/>{t==="light"?"Light":t==="blue"?"Blue":"Dark"}</label>)}</div></fieldset>
+        <fieldset><legend>Text size</legend><div className="jv-setting-options">{(["standard","large"] as TextSize[]).map(s=><label className={"jv-choice "+(textSize===s?"selected":"")} key={s}><input type="radio" name="text-size" checked={textSize===s} onChange={()=>setTextSize(s)}/>{s==="large"?"Large text":"Standard text"}</label>)}</div></fieldset>
+        <label className="jv-role-label">Demo role<select value={role} onChange={e=>changeRole(e.target.value as Role)}>{roles.map(r=><option key={r}>{r}</option>)}</select></label><p className="jv-help">Role selection previews operational screens. It is not an authentication or access-control feature.</p>
+        <p className="jv-help">Display settings are remembered on this device.</p>
+      </div><div className="jv-dialog-footer"><button className="jv-primary" onClick={()=>setSettingsOpen(false)}>Done</button></div>
+    </dialog>
+    {document&&<DocumentDialog document={document} onClose={closeDocument}/>}
+  </div>;
 }
