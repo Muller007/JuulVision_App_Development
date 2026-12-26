@@ -1,0 +1,29 @@
+.jv-auth-shell{color-scheme:light;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100dvh;background:#f4f7fa;color:#16354e;font:400 16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.jv-auth-intro{display:flex;flex-direction:column;padding:clamp(30px,6vw,86px);background:#163e62;color:#fff;position:relative;overflow:hidden;min-height:100dvh}
+.jv-auth-executive .jv-auth-intro{background:#123752}
+.jv-auth-intro-brand,.jv-auth-mobile-brand{display:flex;align-items:center;gap:14px;font-size:25px;font-weight:750;letter-spacing:-.7px}
+.jv-auth-intro-brand img,.jv-auth-mobile-brand img{border:1px solid #b6d5e6;border-radius:12px;background:#fff}
+.jv-auth-intro-brand small{display:block;color:#c0d8e7;font-size:14px;font-weight:500;letter-spacing:0}
+.jv-auth-intro-content{margin:auto 0;max-width:550px;position:relative;z-index:1}
+.jv-auth-intro-content h2{font-size:clamp(34px,5vw,66px);margin:0 0 20px;line-height:1.08;letter-spacing:-.045em;color:#fff;font-weight:750}
+.jv-auth-intro-content p{font-size:clamp(17px,2vw,21px);max-width:430px;color:#d6e7f2;margin:0}
+.jv-auth-lines{display:flex;gap:9px;margin-top:40px}
+.jv-auth-lines i{display:block;height:6px;background:#72c5ab;border-radius:8px;width:46px}
+.jv-auth-lines i:nth-child(2){width:76px;background:#a0bfdd}.jv-auth-lines i:nth-child(3){width:20px;background:#e0f2ed}
+.jv-auth-card{align-self:center;justify-self:center;width:min(calc(100% - 48px),450px);padding:40px;background:#fff;border:1px solid #dce6ed;border-radius:20px;box-shadow:0 14px 46px #1636530b;margin:28px 0;color:#16354e}
+.jv-auth-card h1{font-size:clamp(28px,3.6vw,38px);line-height:1.12;margin:0 0 10px;color:#16354e;letter-spacing:-.035em}
+.jv-auth-card p{margin:0 0 20px;color:#4c6275}
+.jv-auth-form{display:flex;flex-direction:column;gap:10px}
+.jv-auth-form label{font-size:15px;color:#16354e;font-weight:650;margin-top:6px}
+.jv-auth-form input{border:1px solid #bfcfdc;border-radius:10px;padding:13px 14px;min-height:49px;font-size:17px;background:#fff;color:#16354e;width:100%;box-shadow:none}
+.jv-auth-form button{display:block;min-height:50px;border:0;border-radius:10px;background:#176547;color:#fff;font-weight:700;font-size:17px;margin-top:10px;padding:12px}
+.jv-auth-form button:hover{background:#0e5138}.jv-auth-form button:disabled{opacity:.55;cursor:not-allowed}
+.jv-auth-shell :focus-visible{outline:3px solid #2876b5;outline-offset:3px}
+.jv-auth-link{display:inline-block;color:#175d99;font-weight:650;text-decoration:underline;text-underline-offset:3px;margin-top:15px}
+.jv-auth-recover{align-self:flex-end;font-size:14px;margin:4px 0 0}
+.jv-auth-card .jv-auth-caption{font-size:14px;margin-top:24px;margin-bottom:0}.jv-auth-intro .jv-auth-caption{font-size:14px;color:#c0d8e7}
+.jv-auth-card .jv-auth-notice{padding:12px 14px;border-radius:8px;font-size:14px;border:1px solid #d5dfe9;background:#edf4fa;color:#143b60}
+.jv-auth-card .jv-auth-alert{background:#fff3e8;border-color:#e6c9a7;color:#754017}.jv-auth-card .jv-auth-good{background:#e8f6ed;border-color:#b4ddc2;color:#1c593a}
+.jv-auth-mobile-brand{display:none;margin-bottom:28px;font-size:19px}
+.jv-auth-signout{margin:0;display:inline-flex}.jv-auth-signout button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;font-weight:650;padding:8px 12px;min-height:38px;white-space:nowrap}
+@media(max-width:760px){.jv-auth-shell{grid-template-columns:1fr;align-items:center}.jv-auth-intro{display:none}.jv-auth-card{margin:24px 0;padding:28px;width:min(calc(100% - 28px),450px)}.jv-auth-mobile-brand{display:flex}}

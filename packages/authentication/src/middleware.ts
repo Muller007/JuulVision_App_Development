@@ -1,0 +1,45 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextRequest, NextResponse } from "next/server";
+import type { AppSurface } from "./index";
+import { authConfig, cookieOptions } from "./config";
+import { checkAccess } from "./access";
+
+const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/auth/callback"]);
+
+/** Fail closed on every private route, even if a future page forgets a page-level guard. */
+export async function protectApp(request: NextRequest, surface: AppSurface) {
+  const path = request.nextUrl.pathname;
+  let response = NextResponse.next({ request });
+  const finish = (result: NextResponse) => {
+    if (result !== response) response.cookies.getAll().forEach((cookie) => result.cookies.set(cookie));
+    result.headers.set("Cache-Control", "private, no-store");
+    result.headers.set("Referrer-Policy", "no-referrer");
+    return result;
+  };
+  if (PUBLIC_PATHS.has(path)) return finish(response);
+  const reject = (reason: string, code: number) => {
+    if (path === "/api" || path.startsWith("/api/")) return finish(NextResponse.json({ error: reason }, { status: code }));
+    const target = request.nextUrl.clone();
+    target.pathname = "/login";
+    target.search = "";
+    target.searchParams.set("reason", reason);
+    return finish(NextResponse.redirect(target, request.method === "GET" || request.method === "HEAD" ? 307 : 303));
+  };
+  const config = authConfig();
+  if (!config) return reject("configuration", 503);
+  const client = createServerClient(config.url, config.key, {
+    cookieOptions: cookieOptions(surface),
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (values, headers) => {
+        values.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        if (headers) Object.entries(headers).forEach(([k, v]) => response.headers.set(k, v));
+      },
+    },
+  });
+  const result = await checkAccess(client, surface);
+  if (result.status === "allowed") return finish(response);
+  return reject(result.status, result.status === "unauthenticated" ? 401 : result.status === "denied" ? 403 : 503);
+}

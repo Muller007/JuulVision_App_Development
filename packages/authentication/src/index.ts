@@ -1,2 +1,4 @@
-/** Shared auth boundary. Supabase client factories remain in the legacy Main App until the dedicated migration step. Both apps must use the same Supabase Auth project. The final implementation must use @supabase/ssr, validated env vars, cookie-backed sessions and server-side verification. Never expose a service-role key in browser code. */
-export const AUTHENTICATION_PACKAGE_STATUS="foundation-only" as const;
+/** The surface is fixed by each deployed application, never selected by the browser. */
+export type AppSurface = "main" | "executive";
+export type AccessStatus = "allowed" | "unauthenticated" | "denied" | "unavailable";
+export const AUTHENTICATION_PACKAGE_STATUS = "server-verified-sessions" as const;

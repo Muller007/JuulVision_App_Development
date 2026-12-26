@@ -9,3 +9,7 @@ coverage
 .vercel
 .DS_Store
 *.log
+
+# Next.js generated type stubs
+next-env.d.ts
+*.tsbuildinfo

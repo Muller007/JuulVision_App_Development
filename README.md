@@ -86,6 +86,10 @@ Do not commit `.env.local`, service-role keys, database passwords, access tokens
 ### Environment variables
 See `.env.example`. The browser must only receive the public/publishable Supabase key. A service-role key, if a future server-only operation genuinely needs one, must never be exposed to client code.
 
+### Authentication rollout
+
+Both application surfaces now have server-side login and explicit app-entry grants. Follow [Authentication setup](docs/security/AUTH_SETUP.md) before deploying the login-protected branch. The grants migration, invite-only provider settings and real-account acceptance tests must be completed in the existing JuulVision project before production.
+
 ### Database
 Read [Database Setup](docs/DATABASE_SETUP.md) and [Security Review](docs/SECURITY_REVIEW.md) before applying migrations to a shared project. Do not assume the current starter migration is production-ready.
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@juulvision/authentication/styles.css";
 
 export const metadata: Metadata = {
   title: "JuulVision | Project Workspace",
