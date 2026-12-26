@@ -1,25 +1,7 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-
+// Keep legacy server-side callers on the same cookie-backed authentication boundary.
+import { createAuthClient } from "../../../packages/authentication/src/server";
 export async function createClient() {
-  const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll(); },
-        setAll(cookiesToSet: Array<{ name: string; value: string; options?: Parameters<typeof cookieStore.set>[2] }>) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Cookie writes can be unavailable in Server Components.
-            // Refresh sessions in middleware or a Route Handler.
-          }
-        },
-      },
-    }
-  );
+  const client = await createAuthClient();
+  if (!client) throw new Error("Supabase public configuration is missing or invalid.");
+  return client;
 }
