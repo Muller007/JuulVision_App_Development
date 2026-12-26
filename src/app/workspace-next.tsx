@@ -119,6 +119,7 @@ export default function Workspace() {
   const [message,setMessage]=useState("");
   const heading=useRef<HTMLHeadingElement>(null);
   const settingsRef=useRef<HTMLDialogElement>(null);
+  const taskFilterRef=useRef<HTMLSelectElement>(null);
   const documentTrigger=useRef<HTMLElement|null>(null);
 
   useEffect(()=>{
@@ -162,6 +163,8 @@ export default function Workspace() {
     const completed=done.includes(title);
     setDone(previous=>completed?previous.filter(x=>x!==title):[...previous,title]);
     setMessage(completed?"Task reopened.":"Task marked complete on this device.");
+    // A filtered task may disappear; keep keyboard users in the task workflow.
+    if(taskFilter!=="All")window.requestAnimationFrame(()=>taskFilterRef.current?.focus());
   };
   const clearProjects=()=>{setProjectStatus("All");setProjectSearch("");setSavedView("");};
   const clearDocuments=()=>{setDocSearch("");setDocStatus("All");};
@@ -214,8 +217,8 @@ export default function Workspace() {
             <button onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-summary-icon jv-summary-green"><ListTodo aria-hidden="true"/></span><span><strong>{openTasks.length}</strong><span>Open tasks</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
             <button onClick={()=>go("Meetings")}><span className="jv-summary-icon"><CalendarDays aria-hidden="true"/></span><span><strong>{meetings.filter(m=>m.status!=="Completed").length}</strong><span>Upcoming meetings</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
           </section>
-          <div className="jv-two jv-home-panels"><Panel title="Your projects" action={<button className="jv-link" onClick={()=>go("Projects")}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{projects.slice(0,3).map(p=><ProjectRow key={p.id} project={p} onOpen={()=>openProject(p)}/>)}</Panel>
-          <Panel title="Tasks needing attention" action={<button className="jv-link" onClick={()=>{setTaskFilter("Open");go("Tasks");}}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{openTasks.slice(0,3).map(t=><button key={t.title} className="jv-attention-row" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span><span className="jv-due"><Status value={t.priority}/><small>{t.due}</small></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>)}{!openTasks.length&&<Empty message="You have no open sample tasks."/>}</Panel></div>
+          <div className="jv-two jv-home-panels"><Panel title="Your projects" action={<button aria-label="View all projects" className="jv-link" onClick={()=>go("Projects")}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{projects.slice(0,3).map(p=><ProjectRow key={p.id} project={p} onOpen={()=>openProject(p)}/>)}</Panel>
+          <Panel title="Tasks needing attention" action={<button aria-label="View all open tasks" className="jv-link" onClick={()=>{setTaskFilter("Open");go("Tasks");}}>View all <ArrowRight size={18} aria-hidden="true"/></button>}>{openTasks.slice(0,3).map(t=><button key={t.title} className="jv-attention-row" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span><span className="jv-due"><Status value={t.priority}/><small>{t.due}</small></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>)}{!openTasks.length&&<Empty message="You have no open sample tasks."/>}</Panel></div>
         </>}
         {page==="Projects"&&(project?projectDetail(project):<>
           <div className="jv-controls"><label>Find a project<input type="search" placeholder="Name, location or project number" value={projectSearch} onChange={e=>setProjectSearch(e.target.value)}/></label><label>Project status<select value={projectStatus} onChange={e=>{setProjectStatus(e.target.value);setSavedView("");}}>{["All","On track","At risk","In review"].map(s=><option key={s}>{s}</option>)}</select></label>
@@ -231,7 +234,7 @@ export default function Workspace() {
           <Panel title={docRows.length+" "+(docRows.length===1?"document":"documents")}>{docRows.map(d=><DocumentRow key={d.code} document={d} onOpen={()=>openDocument(d)}/>)}{!docRows.length&&<Empty message="No documents match your search." reset={clearDocuments}/>}</Panel>
         </>}
         {page==="Tasks"&&<>
-          <div className="jv-controls"><label>Show tasks<select value={taskFilter} onChange={e=>setTaskFilter(e.target.value)}>{["Open","Completed","All"].map(s=><option key={s}>{s}</option>)}</select></label></div>
+          <div className="jv-controls"><label>Show tasks<select ref={taskFilterRef} value={taskFilter} onChange={e=>setTaskFilter(e.target.value)}>{["Open","Completed","All"].map(s=><option key={s}>{s}</option>)}</select></label></div>
           <Panel title={taskFilter==="Open"?"Open tasks":taskFilter==="Completed"?"Completed tasks":"All tasks"}>{taskRows.map(t=><div className={"jv-task-row"+(done.includes(t.title)?" complete":"")} key={t.title}><label className="jv-task-check"><input type="checkbox" checked={done.includes(t.title)} onChange={()=>toggleTask(t.title)}/><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span></label><Status value={done.includes(t.title)?"Completed":t.priority}/><span className="jv-task-date">Due: {t.due}</span></div>)}{!taskRows.length&&<Empty message={taskFilter==="Open"?"No open tasks. You are up to date.":"No tasks in this view."}/>}</Panel>
           <p className="jv-help">Task changes are saved on this device only until the database is connected.</p>
         </>}
