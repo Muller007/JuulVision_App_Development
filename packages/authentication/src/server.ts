@@ -1,5 +1,5 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { publicAuthConfig, COOKIE_NAME, sessionCookieOptions } from "./config";
@@ -13,7 +13,7 @@ export async function createAuthClient() {
     cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => store.getAll(),
-      setAll: (values) => {
+      setAll: (values: Array<{ name: string; value: string; options: CookieOptions }>) => {
         // Middleware refreshes cookies before rendering. Actions can write cookies directly.
         try { values.forEach(({ name, value, options }) => store.set(name, value, options)); } catch {}
       },

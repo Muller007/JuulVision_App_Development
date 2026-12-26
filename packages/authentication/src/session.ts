@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicAuthConfig, sessionCookieOptions, COOKIE_NAME } from "./config";
 export async function refreshSession(request: NextRequest) {
@@ -10,7 +10,7 @@ export async function refreshSession(request: NextRequest) {
         cookieOptions: sessionCookieOptions,
         cookies: {
           getAll: () => request.cookies.getAll(),
-          setAll: (values) => {
+          setAll: (values: Array<{ name: string; value: string; options: CookieOptions }>) => {
             values.forEach(({ name, value }) => request.cookies.set(name, value));
             response = NextResponse.next({ request });
             values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));

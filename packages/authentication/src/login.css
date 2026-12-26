@@ -40,7 +40,7 @@
 .jv-auth-secondary{background:#fff;color:#175a99!important}
 .jv-auth-shell button:disabled,.jv-auth-shell input:disabled{opacity:.62;cursor:not-allowed}
 .jv-auth-hint{display:flex;gap:8px;align-items:center;color:#536b80;font-size:.92em;margin:8px 0!important}
-.jv-auth-link{display:flex;gap:8px;align-items:center;justify-content:start;background:none;border:0;color:#175a99;min-height:46px;font-weight:600}
+.jv-auth-link{display:flex;gap:8px;align-items:center;justify-content:flex-start;background:none;border:0;color:#175a99;min-height:46px;font-weight:600}
 .jv-auth-notice{border:1px solid #c9dbe9;border-radius:9px;background:#e4eff9;color:#21466a;padding:12px 14px;font-size:.92em}
 .jv-auth-notice.error{border-color:#e7babd;background:#fff0f1;color:#922f35}
 .jv-auth-help{border-top:1px solid #d4e0eb;padding-top:17px;font-size:.9em;margin-top:9px!important}
