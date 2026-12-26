@@ -8,8 +8,11 @@ const root=path.resolve(process.argv[2] || process.cwd());
 const user={id:'11111111-1111-4111-8111-111111111111',email:'fixture@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false,app_metadata:{},user_metadata:{role:'executive'},aud:'authenticated',created_at:'2026-01-01T00:00:00Z'};
 const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const now=Math.floor(Date.now()/1000);
-const jwt=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat:now,aud:'authenticated',role:'authenticated'})+'.'+Buffer.from('test-signature-only').toString('base64url');
-const cookieValue='base64-'+enc({access_token:jwt,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user});
+const jwt=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat:now,aud:'authenticated',role:'authenticated',aal:'aal2'})+'.'+Buffer.from('test-signature-only').toString('base64url');
+const jwtAal1=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat:now,aud:'authenticated',role:'authenticated',aal:'aal1'})+'.'+Buffer.from('test-signature-only').toString('base64url');
+const makeCookie=(token,identity=user)=>'base64-'+enc({access_token:token,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user:identity});
+const cookieValue=makeCookie(jwt);
+const aal1Cookie=makeCookie(jwtAal1);
 let grants=['main']; let count=0; let admin=false; let requests=[];
 const provider=createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'); res.setHeader('Content-Type','application/json');
@@ -20,11 +23,12 @@ const provider=createServer((req,res)=>{
     return res.end(JSON.stringify({access_token:jwt,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user}));
    });
  }
- if (req.headers.authorization!=='Bearer '+jwt){res.statusCode=401;return res.end(JSON.stringify({message:'invalid fixture authorization'}));}
+ if (![jwt,jwtAal1].map(t=>'Bearer '+t).includes(req.headers.authorization)){res.statusCode=401;return res.end(JSON.stringify({message:'invalid fixture authorization'}));}
  if(url.pathname==='/auth/v1/user'){count++;return res.end(JSON.stringify(user));}
  if(url.pathname==='/rest/v1/juulvision_app_access'){const surface=url.searchParams.get('surface')?.replace('eq.','');return res.end(JSON.stringify(grants.includes(surface)?[{user_id:user.id}]:[]));}
  if(url.pathname==='/rest/v1/juulvision_registration_admins')return res.end(JSON.stringify(admin?[{user_id:user.id}]:[]));
  if(url.pathname==='/rest/v1/juulvision_registration_requests')return res.end(JSON.stringify(requests));
+ if(url.pathname==='/rest/v1/juulvision_projects'||url.pathname==='/rest/v1/juulvision_project_members'||url.pathname==='/rest/v1/juulvision_executive_organizations')return res.end(JSON.stringify([]));
  res.statusCode=404;res.end(JSON.stringify({message:'not found'}));
 });
 await new Promise((resolve,reject)=>provider.listen(3901,'127.0.0.1',resolve).once('error',reject));
@@ -35,7 +39,7 @@ try{
   children.push(ch);ch.stdout.on('data',d=>fs.appendFileSync(path.join(os.tmpdir(),'jv-'+surface+'-http.log'),d));ch.stderr.on('data',d=>fs.appendFileSync(path.join(os.tmpdir(),'jv-'+surface+'-http.log'),d));
  }
  async function request(port,path,session=false,surface='main',method='GET'){
-  return fetch('http://127.0.0.1:'+port+path,{method,redirect:'manual',headers:session?{Cookie:'jv-'+surface+'-auth='+cookieValue}:{}});
+  return fetch('http://127.0.0.1:'+port+path,{method,redirect:'manual',headers:session?{Cookie:'jv-'+surface+'-auth='+(session==='aal1'?aal1Cookie:cookieValue)}:{}});
  }
  for(let attempt=0;attempt<40;attempt++){
   try{const a=await request(3100,'/login');const b=await request(3101,'/login');if(a.ok&&b.ok)break;}catch{}
@@ -62,6 +66,11 @@ try{
  admin=false;
  grants=['main','executive'];
  const yes=await request(3101,'/',true,'executive');assert.equal(yes.status,200);assert.match(await yes.text(),/Executive overview/);
+ const low=await request(3101,'/', 'aal1','executive');assert.equal(low.status,307);assert.match(low.headers.get('location'),/\/mfa$/);
+ const lowProject=await request(3101,'/live-projects','aal1','executive');assert.equal(lowProject.status,307);assert.match(lowProject.headers.get('location'),/\/mfa$/);
+ const enrollPage=await request(3101,'/mfa','aal1','executive');assert.equal(enrollPage.status,200);assert.match(await enrollPage.text(),/Set up authenticator/);
+ const execLive=await request(3101,'/live-projects',true,'executive');assert.equal(execLive.status,200);assert.match(await execLive.text(),/Company project oversight/);
+ const mainLive=await request(3100,'/live-projects',true,'main');assert.equal(mainLive.status,200);assert.match(await mainLive.text(),/My assigned projects/);
  grants=['executive'];
  const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/reason=denied/);
  console.log('PASS: mocked verified user, cross-app grant denial, correctly authorised executive, and immediate grant revocation');

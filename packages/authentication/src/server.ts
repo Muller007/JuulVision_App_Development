@@ -41,10 +41,11 @@ async function clearLocalCookies(surface: AppSurface) {
   });
 }
 
-export async function requireAppAccess(surface: AppSurface) {
+export async function requireAppAccess(surface: AppSurface, enforceMfa = true) {
   const client = await createAppClient(surface);
   if (!client) login("configuration");
-  const access = await checkAccess(client, surface);
+  const access = await checkAccess(client, surface, enforceMfa);
+  if (access.status === "mfa") redirect("/mfa");
   if (access.status !== "allowed") login(access.status);
   return { client, email: access.email!, userId: access.userId! };
 }
@@ -91,6 +92,7 @@ export async function passwordSignIn(surface: AppSurface, form: FormData) {
       redirect("/account-status");
     }
   }
+  if (access.status === "mfa") redirect("/mfa");
   if (access.status !== "allowed") {
     try { await client.auth.signOut({ scope: "local" }); } catch { /* Clear this browser session. */ }
     await clearLocalCookies(surface);
@@ -138,7 +140,7 @@ export async function passwordResetRequest(surface: AppSurface, form: FormData) 
 }
 
 export async function passwordUpdate(surface: AppSurface, form: FormData) {
-  const { client } = surface === "main" ? await requireVerifiedIdentity("main") : await requireAppAccess(surface);
+  const { client } = await requirePasswordSetup(surface);
   const password = form.get("password");
   const confirm = form.get("confirm");
   if (typeof password !== "string" || password.length < 12 || password.length > 1024 || password !== confirm) {
@@ -190,7 +192,7 @@ export async function confirmEmailLink(surface: AppSurface, request: NextRequest
     verified = !error;
   }
   if (!verified) return finish("/login?reason=link-invalid");
-  const access = await checkAccess(client, surface);
+  const access = await checkAccess(client, surface, false);
   if (surface === "main" && access.status === "denied") {
     const { data: { user } } = await client.auth.getUser();
     if (user?.email_confirmed_at && user.email && !user.is_anonymous) {
@@ -205,4 +207,15 @@ export async function confirmEmailLink(surface: AppSurface, request: NextRequest
     return finish("/login?reason=" + access.status);
   }
   return finish(surface === "executive" || recovery || invite ? "/setup-password" : "/");
+}
+
+/** Recovery may set an initial invited password before MFA enrollment, but an existing factor
+ * must be challenged first. Main pending applicants remain able to recover their credentials. */
+export async function requirePasswordSetup(surface: AppSurface) {
+  const {client} = surface === "main" ? await requireVerifiedIdentity("main") : await requireAppAccess(surface,false);
+  const {data:{user},error}=await client.auth.getUser();
+  const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !user || assurance.error || !assurance.data) login("unavailable");
+  if ((user.factors?.some(f=>f.status==="verified") || assurance.data.nextLevel === "aal2") && assurance.data.currentLevel !== "aal2") redirect("/mfa?next=password");
+  return {client};
 }
