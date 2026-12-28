@@ -17,18 +17,20 @@
     "start:executive": "npm run start --workspace=@juulvision/executive-app",
     "lint": "next lint",
     "test:auth": "node --test tests/auth-access.test.mjs",
-    "test:auth:smoke": "node tests/auth-http-smoke.mjs"
+    "test:auth:smoke": "node tests/auth-http-smoke.mjs",
+    "test:db": "node tests/registration-db.test.mjs && node tests/project-permissions.test.mjs && node tests/project-management.test.mjs && node tests/baseline-reconciliation.test.mjs"
   },
   "dependencies": {
+    "@juulvision/authentication": "0.1.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
     "lucide-react": "^0.468.0",
     "next": "15.5.31",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "@juulvision/authentication": "0.1.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@types/node": "^22.13.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",

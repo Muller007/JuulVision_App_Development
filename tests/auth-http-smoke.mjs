@@ -13,7 +13,9 @@ const jwtAal1=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,exp:now+3600,iat
 const makeCookie=(token,identity=user)=>'base64-'+enc({access_token:token,refresh_token:'mock-refresh-token',token_type:'bearer',expires_at:now+3600,expires_in:3600,user:identity});
 const cookieValue=makeCookie(jwt);
 const aal1Cookie=makeCookie(jwtAal1);
-let grants=['main']; let count=0; let admin=false; let requests=[];
+let grants=['main']; let count=0; let admin=false; let requests=[]; let liveMode=false;
+const mainProject={id:'11111111-1111-4111-8111-111111111121',name:'Assigned Main project',project_code:'MAIN-1',status:'active',target_date:null,organization_id:'org-main'};
+const execProject={id:'11111111-1111-4111-8111-111111111122',name:'Executive company project',project_code:'EXEC-1',status:'active',target_date:null,organization_id:'org-executive'};
 const provider=createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'); res.setHeader('Content-Type','application/json');
  if(url.pathname==='/auth/v1/token' && url.searchParams.get('grant_type')==='pkce'){
@@ -25,10 +27,18 @@ const provider=createServer((req,res)=>{
  }
  if (![jwt,jwtAal1].map(t=>'Bearer '+t).includes(req.headers.authorization)){res.statusCode=401;return res.end(JSON.stringify({message:'invalid fixture authorization'}));}
  if(url.pathname==='/auth/v1/user'){count++;return res.end(JSON.stringify(user));}
- if(url.pathname==='/rest/v1/juulvision_app_access'){const surface=url.searchParams.get('surface')?.replace('eq.','');return res.end(JSON.stringify(grants.includes(surface)?[{user_id:user.id}]:[]));}
+ if(url.pathname==='/rest/v1/juulvision_app_access'){const surface=url.searchParams.get('surface')?.replace('eq.','');return res.end(JSON.stringify(grants.includes(surface)?[{user_id:user.id,role:surface==='main'?'project_manager':'executive'}]:[]));}
  if(url.pathname==='/rest/v1/juulvision_registration_admins')return res.end(JSON.stringify(admin?[{user_id:user.id}]:[]));
  if(url.pathname==='/rest/v1/juulvision_registration_requests')return res.end(JSON.stringify(requests));
- if(url.pathname==='/rest/v1/juulvision_projects'||url.pathname==='/rest/v1/juulvision_project_members'||url.pathname==='/rest/v1/juulvision_executive_organizations')return res.end(JSON.stringify([]));
+ if(url.pathname==='/rest/v1/juulvision_projects')return res.end(JSON.stringify(liveMode?[mainProject,execProject]:[]));
+ if(url.pathname==='/rest/v1/juulvision_project_members')return res.end(JSON.stringify(liveMode?[{project_id:mainProject.id,user_id:user.id,role:'project_manager'}]:[]));
+ if(url.pathname==='/rest/v1/juulvision_executive_organizations')return res.end(JSON.stringify(liveMode?[{organization_id:execProject.organization_id}]:[]));
+ if(url.pathname==='/rest/v1/juulvision_project_progress'){
+  if(!liveMode){res.statusCode=404;return res.end(JSON.stringify({code:'PGRST205',message:'Absent migration'}));}
+  const filter=url.searchParams.get('project_id')||'';
+  return res.end(JSON.stringify([mainProject,execProject].filter(p=>!filter||filter.includes(p.id)).map(p=>({project_id:p.id,task_count:2,tasks_done:1,tasks_overdue:1,task_completion_percent:50,milestone_count:1,milestones_done:0,milestones_overdue:1,open_high_risks:1}))));
+ }
+ if(['/rest/v1/juulvision_project_tasks','/rest/v1/juulvision_project_activity','/rest/v1/juulvision_project_stages','/rest/v1/juulvision_project_milestones','/rest/v1/juulvision_project_risks','/rest/v1/juulvision_organization_project_admins'].includes(url.pathname))return res.end(JSON.stringify([]));
  res.statusCode=404;res.end(JSON.stringify({message:'not found'}));
 });
 await new Promise((resolve,reject)=>provider.listen(3901,'127.0.0.1',resolve).once('error',reject));
@@ -101,8 +111,15 @@ try{
  const low=await request(3101,'/', 'aal1','executive');assert.equal(low.status,307);assert.match(low.headers.get('location'),/\/mfa$/);
  const lowProject=await request(3101,'/live-projects','aal1','executive');assert.equal(lowProject.status,307);assert.match(lowProject.headers.get('location'),/\/mfa$/);
  const enrollPage=await request(3101,'/mfa','aal1','executive');assert.equal(enrollPage.status,200);assert.match(await enrollPage.text(),/Set up authenticator/);
- const execLive=await request(3101,'/live-projects',true,'executive');assert.equal(execLive.status,200);assert.match(await execLive.text(),/Company project oversight/);
- const mainLive=await request(3100,'/live-projects',true,'main');assert.equal(mainLive.status,200);assert.match(await mainLive.text(),/My assigned projects/);
+ const execLive=await request(3101,'/live-projects',true,'executive');assert.equal(execLive.status,200);assert.match(await execLive.text(),/Company portfolio/);
+ const mainLive=await request(3100,'/live-projects',true,'main');assert.equal(mainLive.status,200);assert.match(await mainLive.text(),/Project management is staged for database migration/);
+ liveMode=true;
+ const liveMainHtml=await (await request(3100,'/live-projects',true,'main')).text();
+ assert.match(liveMainHtml,/Assigned Main project/);assert.doesNotMatch(liveMainHtml,/Executive company project/);assert.match(liveMainHtml,/Add a milestone/);assert.match(liveMainHtml,/50%/);
+ const liveExecHtml=await (await request(3101,'/live-projects',true,'executive')).text();
+ assert.match(liveExecHtml,/Executive company project/);assert.doesNotMatch(liveExecHtml,/Assigned Main project/);assert.doesNotMatch(liveExecHtml,/Add a milestone/);assert.match(liveExecHtml,/50%/);
+ liveMode=false;
+ console.log('PASS: staged migration fallback and live Main/Executive UI scope, progress and write separation');
  grants=['executive'];
  const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/\/design-preview$/);
  const revokedLive=await request(3100,'/live-projects',true,'main');assert.equal(revokedLive.status,307);assert.match(revokedLive.headers.get('location'),/reason=denied/);
