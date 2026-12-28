@@ -60,6 +60,20 @@ try{
   const preview=await request(port,'/design-preview');assert.equal(preview.status,200);
   const previewHtml=await preview.text();assert.match(previewHtml,/Design preview/);assert.match(previewHtml,/Sample data/);
   assert.doesNotMatch(previewHtml,/href="\/live-projects"|href="\/admin\/registrations"|>Sign out<\//);
+  const expectedPhotos=surface==='main'
+   ? ['main-workspace','limassol-marina','north-quay','greenpoint-renewal']
+   : ['executive-workspace','limassol-marina','north-quay','greenpoint-renewal','westlake-logistics'];
+  const media=[...previewHtml.matchAll(/\/_next\/static\/media\/[a-z-]+\.[a-f0-9]+\.webp/g)].map(m=>m[0]);
+  for(const name of expectedPhotos){
+   const src=media.find(value=>value.includes('/'+name+'.'));
+   assert.ok(src,'Expected bundled illustrative photo '+name+' in preview');
+   const image=await request(port,src,false,surface);
+   assert.equal(image.status,200);
+   assert.match(image.headers.get('content-type')||'',/image\/webp/i);
+   const data=Buffer.from(await image.arrayBuffer());
+   assert.equal(data.toString('ascii',0,4),'RIFF');
+   assert.equal(data.toString('ascii',8,12),'WEBP');
+  }
   assert.match(preview.headers.get('x-robots-tag')||'',/noindex/);
   assert.match(preview.headers.get('cache-control')||'',/no-store/);
   const mutation=await request(port,'/design-preview',false,surface,'POST');assert.equal(mutation.status,303);

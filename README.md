@@ -90,6 +90,8 @@ See `.env.example`. The browser must only receive the public/publishable Supabas
 
 Open either app's normal URL without signing in to land on its sample-only design preview (`/design-preview`). Both previews display synthetic sample data only; they do not query Supabase or grant app access. The direct preview link also works from the sign-in page. Valid authenticated users still enter their protected dashboard, subject to the existing app grant and MFA checks. Live projects, account approvals, and private server actions remain protected. Keep sign-in and the email-provider rollout paused until design review is complete.
 
+The design dashboards include original AI-generated architectural illustrations in `assets/sample-projects/`. These compressed WebP files are bundled with both applications and attached only to synthetic project fixtures; they are not actual site photographs or private uploaded documents.
+
 ### Authentication rollout
 
 Both application surfaces now have server-side login and explicit app-entry grants. Follow [Authentication setup](docs/security/AUTH_SETUP.md) before deploying the login-protected branch. The grants migration, invite-only provider settings and real-account acceptance tests must be completed in the existing JuulVision project before production.
