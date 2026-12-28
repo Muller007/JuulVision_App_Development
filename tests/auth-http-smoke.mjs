@@ -46,26 +46,38 @@ try{
   await new Promise(r=>setTimeout(r,500));
  }
  for(const [port,surface] of [[3100,'main'],[3101,'executive']]){
-  const login=await request(port,'/login');assert.equal(login.status,200);assert.match(await login.text(),/Sign in/);
+  const login=await request(port,'/login');assert.equal(login.status,200);const loginHtml=await login.text();assert.match(loginHtml,/Sign in/);assert.match(loginHtml,/href="\/design-preview"/);
+  for(const method of ['GET','HEAD']){
+   const home=await request(port,'/?design=review',false,surface,method);
+   assert.equal(home.status,307);
+   assert.equal(new URL(home.headers.get('location')).pathname,'/design-preview');
+   assert.equal(new URL(home.headers.get('location')).search,'');
+   assert.match(home.headers.get('cache-control')||'',/no-store/);
+   assert.match(home.headers.get('x-robots-tag')||'',/noindex/);
+  }
+  const homeMutation=await request(port,'/',false,surface,'POST');assert.equal(homeMutation.status,303);
+  assert.match(homeMutation.headers.get('location'),/\/login\?reason=/);
   const preview=await request(port,'/design-preview');assert.equal(preview.status,200);
   const previewHtml=await preview.text();assert.match(previewHtml,/Design preview/);assert.match(previewHtml,/Sample data/);
   assert.doesNotMatch(previewHtml,/href="\/live-projects"|href="\/admin\/registrations"|>Sign out<\//);
   assert.match(preview.headers.get('x-robots-tag')||'',/noindex/);
   assert.match(preview.headers.get('cache-control')||'',/no-store/);
   const mutation=await request(port,'/design-preview',false,surface,'POST');assert.equal(mutation.status,303);
-  for(const path of ['/','/setup-password','/admin/registrations','/live-projects','/design-preview/nested']){
+  const privateApi=await request(port,'/api/private');assert.equal(privateApi.status,401);assert.equal((await privateApi.json()).error,'unauthenticated');
+  for(const path of ['/setup-password','/admin/registrations','/live-projects','/design-preview/nested']){
    const response=await request(port,path);assert.ok(response.status===307||response.status===303);assert.match(response.headers.get('location'),/\/login\?reason=/);
    assert.match(response.headers.get('cache-control')||'',/no-store/);
   }
  }
- console.log('PASS: both apps render isolated fixture-only GET design previews; live routes, nested routes and preview mutations stay protected');
+ console.log('PASS: both app home URLs open isolated fixture-only previews for guests; private routes and guest POSTs stay protected');
  const mainRegister=await request(3100,'/register');assert.equal(mainRegister.status,200);assert.match(await mainRegister.text(),/New registrations will open/);
  const execRegister=await request(3101,'/register');assert.equal(execRegister.status,307);
  const main=await request(3100,'/',true,'main');
  const ex=await request(3101,'/',true,'executive');
  console.log('mocked main response:',main.status,main.headers.get('location'),'executive:',ex.status,ex.headers.get('location'),'authenticated user requests:',count);
  assert.equal(main.status,200);assert.match(await main.text(),/Operational workspace/);assert.doesNotMatch(await (await request(3100,'/',true,'main')).text(),/Account approvals<\//);
- assert.equal(ex.status,307);assert.match(ex.headers.get('location'),/reason=denied/);
+ assert.equal(ex.status,307);assert.match(ex.headers.get('location'),/\/design-preview$/);
+ const exDenied=await request(3101,'/live-projects',true,'executive');assert.equal(exDenied.status,307);assert.match(exDenied.headers.get('location'),/reason=denied/);
  const deniedAdmin=await request(3100,'/admin/registrations',true,'main');assert.equal(deniedAdmin.status,307);
  admin=true;
  const approvedAdmin=await request(3100,'/admin/registrations',true,'main');assert.equal(approvedAdmin.status,200);assert.match(await approvedAdmin.text(),/Account approvals/);
@@ -78,7 +90,8 @@ try{
  const execLive=await request(3101,'/live-projects',true,'executive');assert.equal(execLive.status,200);assert.match(await execLive.text(),/Company project oversight/);
  const mainLive=await request(3100,'/live-projects',true,'main');assert.equal(mainLive.status,200);assert.match(await mainLive.text(),/My assigned projects/);
  grants=['executive'];
- const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/reason=denied/);
+ const revoked=await request(3100,'/',true,'main');assert.equal(revoked.status,307);assert.match(revoked.headers.get('location'),/\/design-preview$/);
+ const revokedLive=await request(3100,'/live-projects',true,'main');assert.equal(revokedLive.status,307);assert.match(revokedLive.headers.get('location'),/reason=denied/);
  console.log('PASS: mocked verified user, cross-app grant denial, correctly authorised executive, and immediate grant revocation');
  const pending=await request(3100,'/account-status',true,'main');assert.equal(pending.status,200);assert.match(await pending.text(),/Request Main App access/);
  async function recoveryCallback(port,surface){

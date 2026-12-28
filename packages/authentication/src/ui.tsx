@@ -54,6 +54,7 @@ export function LoginScreen({ surface, action, reason, configured }: {surface: A
     <h1>Sign in</h1>
     <p>{surface === "executive" ? "Use the email and password for your invited JuulVision account." : "Sign in with your JuulVision email and password."}</p>
     <Notice reason={configured ? reason : "configuration"}/>
+    <p><a className="jv-auth-link" href="/design-preview">Open design preview without signing in</a> <span className="jv-auth-caption">· Sample data only</span></p>
     <form action={action} className="jv-auth-form">
       <label htmlFor="login-email">Email address</label>
       <input id="login-email" type="email" name="email" autoComplete="username" maxLength={254} required disabled={!configured} placeholder="you@company.com"/>
