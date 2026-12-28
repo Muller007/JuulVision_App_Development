@@ -95,7 +95,12 @@ function DocumentDialog({document,onClose}:{document:Document;onClose:()=>void})
   </dialog>;
 }
 
-export default function Workspace({ signOut, registrationAdmin = false }: { signOut: () => Promise<void>; registrationAdmin?: boolean }) {
+type WorkspaceProps =
+  | { preview: true; signOut?: never; registrationAdmin?: never }
+  | { preview?: false; signOut: () => Promise<void>; registrationAdmin?: boolean };
+
+export default function Workspace({ signOut, registrationAdmin = false, preview = false }: WorkspaceProps) {
+  const storageKey = preview ? "jv-design-preview-main-v1" : "jv-friendly-v1";
   const [page,setPage]=useState<Page>("Home");
   const [role,setRole]=useState<Role>("Project Manager");
   const [theme,setTheme]=useState<Theme>("light");
@@ -125,7 +130,7 @@ export default function Workspace({ signOut, registrationAdmin = false }: { sign
 
   useEffect(()=>{
     try {
-      const value=JSON.parse(localStorage.getItem("jv-friendly-v1")||"{}");
+      const value=JSON.parse(localStorage.getItem(storageKey)||"{}");
       if(["light","blue","dark"].includes(value.theme))setTheme(value.theme);
       if(["standard","large"].includes(value.textSize))setTextSize(value.textSize);
       if(roles.includes(value.role))setRole(value.role);
@@ -133,10 +138,10 @@ export default function Workspace({ signOut, registrationAdmin = false }: { sign
       if(Array.isArray(value.saved))setSaved(value.saved.filter((x:unknown):x is {name:string;status:string}=>!!x&&typeof x==="object"&&"name" in x&&typeof x.name==="string"&&"status" in x&&typeof x.status==="string"));
     } catch {}
     setLoaded(true);
-  },[]);
+  },[storageKey]);
   useEffect(()=>{
-    if(loaded)try{localStorage.setItem("jv-friendly-v1",JSON.stringify({theme,textSize,role,done,saved}));}catch{}
-  },[loaded,theme,textSize,role,done,saved]);
+    if(loaded)try{localStorage.setItem(storageKey,JSON.stringify({theme,textSize,role,done,saved}));}catch{}
+  },[loaded,theme,textSize,role,done,saved,storageKey]);
   useEffect(()=>{
     const dialog=settingsRef.current;
     if(settingsOpen&&dialog&&!dialog.open)dialog.showModal();
@@ -203,16 +208,15 @@ export default function Workspace({ signOut, registrationAdmin = false }: { sign
         <div className="jv-nav-divider"/>
         <button className="jv-nav-item" onClick={()=>{setSettingsOpen(true);setMobileOpen(false);}}><Settings2 size={22} aria-hidden="true"/><span>Settings</span></button>
       </nav>
-      <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>Demo workspace</small></span></div>
+      <div className="jv-sidebar-foot"><Image className="jv-sidebar-mark" src="/icon.svg" alt="" width={40} height={40} unoptimized/><span><strong>{role}</strong><small>{preview ? "Design preview" : "Demo workspace"}</small></span></div>
     </aside>
     <div className="jv-content">
-      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> Demo data</span>{registrationAdmin && <a className="jv-auth-signout" href="/admin/registrations" style={{fontWeight:650,textDecoration:"underline",textUnderlineOffset:3}}>Account approvals</a>}<a className="jv-auth-signout" href="/live-projects" style={{fontWeight:650,textDecoration:"underline",textUnderlineOffset:3}}>Live projects</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
+      <header className="jv-topbar"><span>Operational workspace</span><div><span className="jv-demo"><span/> {preview ? "Design preview · Sample data" : "Demo data"}</span>{!preview&&<>{registrationAdmin&&<a className="jv-top-link" href="/admin/registrations">Account approvals</a>}<a className="jv-top-link" href="/live-projects">Live projects</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form></>}<button className="jv-settings-top" onClick={()=>setSettingsOpen(true)}><Settings2 size={19} aria-hidden="true"/> Display settings</button></div></header>
       <main id="jv-main" className="jv-main">
         {page==="Projects"&&project&&<button className="jv-back" onClick={backToProjects}><ArrowLeft size={20} aria-hidden="true"/> All projects</button>}
-        <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":pageDescriptions[page]}</p></div></div>
+        <div className="jv-heading"><div><h1 ref={heading} tabIndex={-1}>{page==="Projects"&&project?project.name:page==="Home"?"Your work at a glance":page==="Governance"?"Activity & governance":page}</h1><p>{page==="Projects"&&project?"Review the selected project.":page==="Home"?"Manage project delivery and stay on top of your next actions.":pageDescriptions[page]}</p></div>{page==="Home"&&<div className="jv-heading-actions"><button className="jv-primary" onClick={()=>go("Projects")}><FolderKanban size={20} aria-hidden="true"/> View projects <ArrowRight size={18} aria-hidden="true"/></button></div>}</div>
         <div role="status" aria-live="polite" className="jv-announcement">{message}</div>
         {page==="Home"&&<>
-          <section className="jv-welcome"><div><h2>Welcome to JuulVision</h2><p>Choose what you would like to work on today.</p><div className="jv-welcome-actions"><button className="jv-primary" onClick={()=>go("Projects")}><FolderKanban size={22} aria-hidden="true"/> View projects <ArrowRight size={19} aria-hidden="true"/></button><button className="jv-secondary" onClick={()=>{setTaskFilter("Open");go("Tasks");}}><ClipboardList size={22} aria-hidden="true"/> View tasks</button></div></div><div className="jv-welcome-icon" aria-hidden="true"><Image src="/icon.svg" alt="" width={110} height={110} unoptimized/></div></section>
           <section className="jv-summary" aria-label="Workspace summary">
             <button onClick={()=>go("Projects")}><span className="jv-summary-icon"><FolderKanban aria-hidden="true"/></span><span><strong>{projects.length}</strong><span>Active projects</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
             <button onClick={()=>{setTaskFilter("Open");go("Tasks");}}><span className="jv-summary-icon jv-summary-green"><ListTodo aria-hidden="true"/></span><span><strong>{openTasks.length}</strong><span>Open tasks</span></span><ChevronRight className="jv-arrow" aria-hidden="true"/></button>
@@ -237,15 +241,15 @@ export default function Workspace({ signOut, registrationAdmin = false }: { sign
         {page==="Tasks"&&<>
           <div className="jv-controls"><label>Show tasks<select ref={taskFilterRef} value={taskFilter} onChange={e=>setTaskFilter(e.target.value)}>{["Open","Completed","All"].map(s=><option key={s}>{s}</option>)}</select></label></div>
           <Panel title={taskFilter==="Open"?"Open tasks":taskFilter==="Completed"?"Completed tasks":"All tasks"}>{taskRows.map(t=><div className={"jv-task-row"+(done.includes(t.title)?" complete":"")} key={t.title}><label className="jv-task-check"><input type="checkbox" checked={done.includes(t.title)} onChange={()=>toggleTask(t.title)}/><span className="jv-row-content"><strong>{t.title}</strong><small>{t.project} · {t.owner}</small></span></label><Status value={done.includes(t.title)?"Completed":t.priority}/><span className="jv-task-date">Due: {t.due}</span></div>)}{!taskRows.length&&<Empty message={taskFilter==="Open"?"No open tasks. You are up to date.":"No tasks in this view."}/>}</Panel>
-          <p className="jv-help">Task changes are saved on this device only until the database is connected.</p>
+          <p className="jv-help">Sample task changes are saved on this device only.</p>
         </>}
         {page==="Meetings"&&<>
           <div className="jv-controls"><label>Meeting status<select value={meetingFilter} onChange={e=>setMeetingFilter(e.target.value)}>{["All","Upcoming","Completed"].map(s=><option key={s}>{s}</option>)}</select></label></div>
           <Panel title="Project meetings">{meetingRows.map(m=><div className="jv-data-row jv-meeting-row" key={m.title}><span className="jv-date"><strong>{m.date.split(" ")[0]}</strong><small>{m.date.split(" ")[1]}</small></span><span className="jv-row-content"><strong>{m.title}</strong><small>{m.project} · {m.time}</small></span><Status value={m.status}/></div>)}{!meetingRows.length&&<Empty message="No meetings in this view."/>}</Panel>
         </>}
         {page==="Team"&&<Panel title="Project team directory"><People/></Panel>}
-        {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">Only operational classifications are shown here. Higher-level permissions are managed separately. Real access control is not enforced yet.</p></Panel></div>}
-        <footer className="jv-footer"><span className="jv-footer-brand"><Image src="/icon.svg" alt="" width={24} height={24} unoptimized/> JuulVision</span><span>Demonstration workspace · Sample data only · use Live projects</span></footer>
+        {page==="Governance"&&<div className="jv-two"><Panel title="Recent activity">{events.map(([name,action,subject,time])=><div className="jv-data-row" key={name+subject}><span className="jv-icon-block"><Activity aria-hidden="true"/></span><span className="jv-row-content"><strong>{name} {action}</strong><small>{subject}</small></span><small>{time}</small></div>)}</Panel><Panel title="Information access levels">{["Site team","Coordinators","Discipline leads","Project leadership"].map((label,i)=><div className="jv-data-row" key={label}><span className="jv-row-content"><strong>{label}</strong><small>Level {i+1}</small></span></div>)}<p className="jv-help">Only operational classifications are shown here. Higher-level permissions are managed separately. These classifications are illustrative. Live access is governed by the authenticated workspace.</p></Panel></div>}
+        <footer className="jv-footer"><span className="jv-footer-brand"><Image src="/icon.svg" alt="" width={24} height={24} unoptimized/> JuulVision</span><span>{preview ? "Design preview · No live data or account access" : "Demonstration workspace · Sample data only"}</span></footer>
       </main>
     </div>
     <dialog ref={settingsRef} className="jv-dialog jv-settings-dialog" aria-labelledby="jv-settings-title" onCancel={e=>{e.preventDefault();setSettingsOpen(false);}}>
