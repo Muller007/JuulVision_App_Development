@@ -156,3 +156,25 @@ button:disabled{cursor:not-allowed}
 @media(max-width:760px){.ex-shell{grid-template-columns:1fr}.ex-sidebar{position:relative;height:auto;padding:16px;gap:16px}.ex-brand{width:100%}.ex-mobile-toggle{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid #5a7791;border-radius:9px;background:#254966;color:#fff!important;padding:10px;min-height:48px}.ex-nav{display:none}.ex-sidebar.open .ex-nav{display:flex}.ex-sidebar-bottom{display:none}.ex-topbar{font-size:.9em;padding:8px 16px;gap:5px}.ex-topbar>div{gap:12px;flex-wrap:wrap}.ex-main{padding:23px 16px 15px;gap:17px}.ex-hero{padding:24px}.ex-panel{padding:16px}.ex-activity-row{flex-wrap:wrap}.ex-time{min-width:0;margin-left:57px}.ex-activity-row .ex-row-content{min-width:55%}.ex-cards{grid-template-columns:1fr}}
 @media(max-width:450px){.ex-metrics{gap:9px}.ex-metric{padding:13px}.ex-metric>small{font-size:.78em}.ex-topbar>span:first-child{display:none}.ex-topbar>div{justify-content:space-between;flex:1}.ex-shell.ex-text-large .ex-metrics{grid-template-columns:1fr}.ex-panel-head{flex-wrap:wrap;gap:4px}.ex-panel-head .ex-link{justify-content:start}.ex-action-row{flex-wrap:wrap;gap:9px}.ex-action-row .ex-row-content{min-width:60%}.ex-chevron{display:none}.ex-record-head{flex-wrap:wrap}.ex-record-head .ex-row-content{min-width:60%}.ex-record,.ex-project-card{padding:16px}.ex-record-meta,.ex-project-finance{grid-template-columns:1fr}.ex-dialog-head,.ex-dialog-body{padding:16px}.ex-choice{flex-basis:100%}.ex-dialog-head{flex-wrap:wrap}.ex-hero h2{font-size:1.85em}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Leadership overview: prioritize meaningful performance data and exceptions. */
+.ex-shell{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ex-theme-light{--bg:#f5f7fa;--line:#dce5ee;--shadow:0 2px 10px rgba(18,53,83,.035)}
+.ex-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ex-heading .ex-primary{flex:none}
+.ex-topbar{min-height:66px}
+.ex-topbar>div{flex-wrap:wrap}
+.ex-top-link{color:var(--blue);font-weight:650;text-decoration:none;min-height:44px;display:flex;align-items:center}
+.ex-top-link:hover{text-decoration:underline;text-underline-offset:4px}
+.ex-metric{min-height:143px;gap:6px;position:relative;padding:17px 18px}
+.ex-metric strong{font-variant-numeric:tabular-nums;line-height:1.1}
+.ex-metric>span:not(.ex-icon-block){line-height:1.25}
+.ex-priority-panels{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:stretch}
+.ex-priority-panels .ex-panel{padding:22px}
+.ex-health-summary{display:flex;align-items:baseline;gap:10px;margin-top:12px;color:var(--muted);font-size:.92em}
+.ex-health-summary strong{font-size:2.3em;line-height:1.1;color:var(--ink);letter-spacing:-.04em}
+.ex-health-chart{margin:15px 0 8px}
+.ex-priority-panels .ex-action-row{min-height:76px}
+@media(max-width:1100px){.ex-priority-panels{grid-template-columns:1fr}}
+@media(max-width:760px){.ex-heading{align-items:flex-start;flex-direction:column;gap:14px}.ex-heading .ex-primary{width:100%}.ex-priority-panels .ex-panel{padding:16px}.ex-metric{min-height:127px}}
+@media(max-width:430px){.ex-metric{padding:13px;min-height:118px}.ex-metric>strong{font-size:1.9em}}

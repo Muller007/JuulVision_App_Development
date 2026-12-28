@@ -9,6 +9,8 @@ const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/auth/callback"]);
 /** Fail closed on every private route, even if a future page forgets a page-level guard. */
 export async function protectApp(request: NextRequest, surface: AppSurface) {
   const path = request.nextUrl.pathname;
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  const isHomeEntry = path === "/" && isRead;
   let response = NextResponse.next({ request });
   const finish = (result: NextResponse) => {
     if (result !== response) response.cookies.getAll().forEach((cookie) => result.cookies.set(cookie));
@@ -16,8 +18,33 @@ export async function protectApp(request: NextRequest, surface: AppSurface) {
     result.headers.set("Referrer-Policy", "no-referrer");
     return result;
   };
+  // During design review, the normal app URL is a guest-friendly entry point.
+  // Redirect only safe reads to the separate fixture-only route; never grant
+  // guest access to the authenticated dashboard, its actions or live records.
+  const showDesignPreview = () => {
+    const target = request.nextUrl.clone();
+    target.pathname = "/design-preview";
+    target.search = "";
+    const result = NextResponse.redirect(target, 307);
+    result.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return finish(result);
+  };
+  const cookieName = cookieOptions(surface).name;
+  const hasSessionCookie = request.cookies.getAll().some(({ name }) =>
+    name === cookieName || name.startsWith(cookieName + "."));
+  if (isHomeEntry && !hasSessionCookie) return showDesignPreview();
+
+  // The design preview renders only bundled synthetic fixtures. Never exempt a
+  // nested route, API, mutation, live data or authenticated server action.
+  if (path === "/design-preview" && isRead) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return finish(response);
+  }
   if (PUBLIC_PATHS.has(path) || (surface === "main" && path === "/register")) return finish(response);
   const reject = (reason: string, code: number) => {
+    // Invalid, revoked or unavailable sessions may still see the public design,
+    // but never make it through the guards on any private route.
+    if (isHomeEntry) return showDesignPreview();
     if (path === "/api" || path.startsWith("/api/")) return finish(NextResponse.json({ error: reason }, { status: code }));
     const target = request.nextUrl.clone();
     target.pathname = "/login";

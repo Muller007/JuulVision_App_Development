@@ -70,7 +70,9 @@ function ActivityList({items}:{items:typeof activities}) {
   return <div className="ex-list">{items.map(a=><article className="ex-activity-row" key={a.id}><span className="ex-icon-block"><Activity size={21} aria-hidden="true"/></span><span className="ex-row-content"><strong>{a.title}</strong><small>{a.project} · {a.actor}</small></span><span className="ex-type">{a.type}</span><small className="ex-time">{a.time}</small></article>)}</div>;
 }
 
-export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise<void> }){
+type ExecutiveProps = { preview: true; signOut?: never } | { preview?: false; signOut: () => Promise<void> };
+export default function ExecutiveDashboard({ signOut, preview = false }: ExecutiveProps){
+  const storageKey = preview ? "jv-design-preview-executive-v1" : "jv-executive-display-v1";
   const [page,setPage]=useState<Page>("Overview");
   const [theme,setTheme]=useState<Theme>("light");
   const [size,setSize]=useState<Size>("standard");
@@ -86,10 +88,10 @@ export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise
   const settingsDialog=useRef<HTMLDialogElement>(null);
   const settingsButton=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
-    try{const p=JSON.parse(localStorage.getItem("jv-executive-display-v1")||"{}");if(["light","blue","dark"].includes(p.theme))setTheme(p.theme);if(["standard","large"].includes(p.size))setSize(p.size);}catch{}
+    try{const p=JSON.parse(localStorage.getItem(storageKey)||"{}");if(["light","blue","dark"].includes(p.theme))setTheme(p.theme);if(["standard","large"].includes(p.size))setSize(p.size);}catch{}
     setLoaded(true);
-  },[]);
-  useEffect(()=>{if(loaded)try{localStorage.setItem("jv-executive-display-v1",JSON.stringify({theme,size}));}catch{}},[loaded,theme,size]);
+  },[storageKey]);
+  useEffect(()=>{if(loaded)try{localStorage.setItem(storageKey,JSON.stringify({theme,size}));}catch{}},[loaded,theme,size,storageKey]);
   useEffect(()=>{const d=settingsDialog.current;if(settings&&!d?.open)d?.showModal();if(!settings&&d?.open){d.close();settingsButton.current?.focus();}},[settings]);
   const go=(destination:Page)=>{setPage(destination);setMobile(false);window.requestAnimationFrame(()=>{heading.current?.focus();heading.current?.scrollIntoView({block:"start",behavior:"auto"});});};
   const onTrack=projects.filter(p=>p.status==="On track").length;
@@ -118,26 +120,22 @@ export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise
         <div className="ex-nav-divider"/>
         <button className="ex-nav-item" onClick={()=>{setSettings(true);setMobile(false);}}><Settings2 size={22} aria-hidden="true"/> <span>Settings</span></button>
       </nav>
-      <div className="ex-sidebar-bottom"><span className="ex-secure-icon"><ShieldCheck size={21} aria-hidden="true"/></span><span><strong>Executive workspace</strong><small>Signed-in workspace · Demo data</small></span></div>
+      <div className="ex-sidebar-bottom"><span className="ex-secure-icon"><ShieldCheck size={21} aria-hidden="true"/></span><span><strong>Executive workspace</strong><small>{preview ? "Design preview · Sample data" : "Signed-in workspace · Demo data"}</small></span></div>
     </aside>
     <div className="ex-content">
-      <header className="ex-topbar"><span>Leadership & oversight</span><div><span className="ex-demo"><span/> Demo data</span><a className="jv-auth-signout" href="/live-projects" style={{fontWeight:650,textDecoration:"underline",textUnderlineOffset:3}}>Live oversight</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form><button ref={settingsButton} className="ex-text-button" onClick={()=>setSettings(true)}><Settings2 size={20} aria-hidden="true"/> Display settings</button></div></header>
+      <header className="ex-topbar"><span>Leadership & oversight</span><div><span className="ex-demo"><span/> {preview ? "Design preview · Sample data" : "Demo data"}</span>{!preview&&<><a className="ex-top-link" href="/live-projects">Live oversight</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form></>}<button ref={settingsButton} className="ex-text-button" onClick={()=>setSettings(true)}><Settings2 size={20} aria-hidden="true"/> Display settings</button></div></header>
       <main className="ex-main" id="ex-main">
-        <div className="ex-heading"><h1 tabIndex={-1} ref={heading}>{page==="Overview"?"Executive overview":page==="Risks"?"Risks & escalations":page==="Activity"?"Activity centre":page}</h1><p>{subtitles[page]}</p></div>
+        <div className="ex-heading"><div><h1 tabIndex={-1} ref={heading}>{page==="Overview"?"Executive overview":page==="Risks"?"Risks & escalations":page==="Activity"?"Activity centre":page}</h1><p>{subtitles[page]}</p></div>{page==="Overview"&&<button className="ex-primary" onClick={()=>openPortfolio()}>View portfolio <ArrowRight size={18} aria-hidden="true"/></button>}</div>
         {page==="Overview"&&<>
-          <section className="ex-hero">
-            <div className="ex-hero-copy"><span className="ex-hero-caption">Portfolio health</span><h2>{onTrack} of {projects.length} projects are on track</h2><p>Review delivery performance and the items that need your attention.</p><div className="ex-actions"><button className="ex-hero-primary" onClick={()=>openPortfolio()}>View portfolio <ArrowRight size={20} aria-hidden="true"/></button><button className="ex-hero-secondary" onClick={openDecisions}>Review decisions</button></div></div>
-            <div className="ex-hero-stat"><strong>{Math.round(onTrack/projects.length*100)}<span>%</span></strong><p>Projects on track</p><div className="ex-hero-track" aria-hidden="true"><span style={{width:(onTrack/projects.length*100)+"%"}}/></div><small>Illustrative portfolio</small></div>
-          </section>
           <section className="ex-metrics" aria-label="Portfolio indicators">
             <button className="ex-metric" onClick={()=>openPortfolio()}><span className="ex-icon-block"><BriefcaseBusiness aria-hidden="true"/></span><strong>{projects.length}</strong><span>Active projects</span><small>View portfolio <ChevronRight size={15}/></small></button>
-            <button className="ex-metric" onClick={()=>openPortfolio("On track")}><span className="ex-icon-block ex-good-icon"><CheckCircle2 aria-hidden="true"/></span><strong>{onTrack}</strong><span>On track</span><small>Delivery health <ChevronRight size={15}/></small></button>
+            <button className="ex-metric" onClick={()=>openPortfolio("On track")}><span className="ex-icon-block ex-good-icon"><CheckCircle2 aria-hidden="true"/></span><strong>{onTrack}</strong><span>Projects on track</span><small>{Math.round(onTrack/projects.length*100)}% of portfolio <ChevronRight size={15}/></small></button>
             <button className="ex-metric" onClick={()=>openRisks("High")}><span className="ex-icon-block ex-risk-icon"><AlertTriangle aria-hidden="true"/></span><strong>{high}</strong><span>High-priority risks</span><small>Needs attention <ChevronRight size={15}/></small></button>
             <button className="ex-metric" onClick={openDecisions}><span className="ex-icon-block"><FileCheck2 aria-hidden="true"/></span><strong>{pending}</strong><span>Pending decisions</span><small>Review register <ChevronRight size={15}/></small></button>
           </section>
-          <div className="ex-two">
+          <div className="ex-two ex-priority-panels">
             <Panel title="Portfolio delivery" action={<button className="ex-link" onClick={()=>openPortfolio()}>View projects <ArrowRight size={18}/></button>}>
-              <div className="ex-health-chart" role="img" aria-label={health.map(h=>h.status+": "+h.count+" projects").join(", ")}>{health.map(h=><span key={h.status} className={h.status==="On track"?"good":h.status==="At risk"?"danger":"review"} style={{flex:h.count}}/>)}</div>
+              <div className="ex-health-summary"><strong>{Math.round(onTrack/projects.length*100)}%</strong><span>of projects on track</span></div><div className="ex-health-chart" role="img" aria-label={health.map(h=>h.status+": "+h.count+" projects").join(", ")}>{health.map(h=><span key={h.status} className={h.status==="On track"?"good":h.status==="At risk"?"danger":"review"} style={{flex:h.count}}/>)}</div>
               {health.map(h=><button className="ex-health-row" key={h.status} onClick={()=>openPortfolio(h.status)}><Status value={h.status}/><span>{h.count} {h.count===1?"project":"projects"}</span><ChevronRight size={19} aria-hidden="true"/></button>)}
             </Panel>
             <Panel title="Leadership attention" action={<button className="ex-link" onClick={()=>openRisks()}>View risks <ArrowRight size={18}/></button>}>
@@ -166,9 +164,9 @@ export default function ExecutiveDashboard({ signOut }: { signOut: () => Promise
         {page==="Activity"&&<>
           <div className="ex-controls"><label>Activity type<select value={activityFilter} onChange={e=>setActivityFilter(e.target.value)}>{["All","Document","Change","Programme"].map(s=><option key={s}>{s}</option>)}</select></label><button className="ex-secondary" onClick={()=>setActivityFilter("All")}>Clear filter</button></div>
           <Panel title="Operational activity register"><ActivityList items={shownActivities}/>{!shownActivities.length&&<Empty message="No activity matches this filter." reset={()=>setActivityFilter("All")}/>}</Panel>
-          <p className="ex-help"><ShieldCheck size={20} aria-hidden="true"/> Illustrative events only. The live feed will read authorised activity after both apps are connected to the shared backend.</p>
+          <p className="ex-help"><ShieldCheck size={20} aria-hidden="true"/> Illustrative events only. Use the authenticated live oversight workspace to view real project activity.</p>
         </>}
-        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>Demonstration workspace · Sample data only · use Live oversight</span></footer>
+        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>{preview ? "Design preview · No live data or account access" : "Demonstration workspace · Sample data only"}</span></footer>
       </main>
     </div>
     <dialog ref={settingsDialog} className="ex-dialog" aria-labelledby="ex-settings-title" onCancel={e=>{e.preventDefault();setSettings(false);}}>
