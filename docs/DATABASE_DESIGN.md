@@ -1,24 +1,30 @@
-# Database Design
+# JuulVision shared database
 
-The initial migration creates a deliberately small core: organizations, profiles, memberships, projects, project memberships, tasks, documents and audit events.
+One Supabase PostgreSQL database backs both Main and Executive. The design preview is fixture-only. Live data uses authenticated access and row-level security.
 
-## Role model
-Organization roles govern administration of the organization. Project roles govern access within a particular project. A person can be a client on one project and a consultant on another.
+| Entity | Purpose |
+| --- | --- |
+| `juulvision_organizations` | Company boundaries |
+| `juulvision_app_access` | Explicit app-entry grants |
+| `juulvision_executive_organizations` | Authorized Executive company scope (AAL2) |
+| `juulvision_projects` | Project identity, status and target date |
+| `juulvision_project_members` | Explicit project roles |
+| `juulvision_project_tasks` | Work, assignment, status and due date |
+| `juulvision_project_activity` | Immutable client-side audit history |
+| `juulvision_registration_admins`, `juulvision_registration_requests` | Staged registration review |
 
-## File model
-The database stores document metadata and a private storage object path. The actual file is stored in Supabase Storage. Do not store public file URLs as permanent records.
+Migration 0005 adds:
 
-## Follow-up entities
-Add these after the core workflow is validated:
-- `project_stages`
-- `milestones`
-- `document_versions`
-- `document_reviews`
-- `approvals`
-- `meetings`
-- `bim_models`
-- `bim_issues`
-- `notifications`
+| Entity | Purpose |
+| --- | --- |
+| `juulvision_organization_project_admins` | Trusted explicit organization-scoped creation grants for Main administrators |
+| `juulvision_project_stages` | Ordered delivery phases and status |
+| `juulvision_project_milestones` | Dated deliverables, optionally bound to a stage in the same project |
+| `juulvision_project_risks` | Risks/issues, severity, state and mitigation |
+| `juulvision_project_progress` | Security-invoker exact task, overdue milestone and priority risk metrics |
 
-## Migration notes
-Review the SQL with the organization before applying it to a shared or production Supabase project. The starter schema is not a substitute for a security review.
+Project data is linked by foreign keys; composite keys prevent linking a milestone to an unrelated project's stage or assigning a task to a non-member. New tables are RLS protected and have restricted column grants. The project-creation and reassignment API wrappers are security invoker; privileged implementation functions are in the non-exposed private schema and explicitly validate each actor. The activity trigger records changes in the same transaction. Clients cannot edit or delete audit records.
+
+Project creation is intentionally constrained to explicit organization administrators; a grant to Executive or a registration-review role is never a project-creation grant. A dual-grant user's DB rights reflect their own approved grants while the UI filters to its current surface. No production data or permissions are seeded.
+
+**Future modules:** private document storage/versioning, approval workflows, meetings, notifications, financial tracking and BIM issues. Each requires module-specific data and access review. See [database setup](DATABASE_SETUP.md) for the production reconciliation and deployment gate.

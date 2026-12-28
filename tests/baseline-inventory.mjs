@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+const {PGlite}=await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const db=new PGlite();
+await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,is_anonymous boolean default false);
+create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+grant usage on schema auth,public to anon,authenticated,service_role;`);
+for(const file of ['0002_app_access.sql','0003_registration_approval.sql','0004_scoped_project_workspace.sql']) await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+console.log(JSON.stringify((await db.query(readFileSync('supabase/verification/baseline_inventory.sql','utf8'))).rows,null,2));
+await db.close();
