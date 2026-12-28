@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { executiveBanner, projectPhoto } from "../../../../assets/sample-projects/photos";
 import { Activity, AlertTriangle, ArrowRight, BriefcaseBusiness, CheckCircle2, ChevronRight, FileCheck2, LayoutDashboard, MapPin, Menu, Settings2, ShieldCheck, X } from "lucide-react";
 
 type Page = "Overview" | "Portfolio" | "Risks" | "Decisions" | "Activity";
@@ -57,14 +58,29 @@ function Panel({title,action,children}:{title:string;action?:React.ReactNode;chi
 function Empty({message,reset}:{message:string;reset?:()=>void}) {
   return <div className="ex-empty"><p>{message}</p>{reset&&<button className="ex-secondary" onClick={reset}>Clear filters</button>}</div>;
 }
+function ProjectVisual({project,cover=false}:{project:Project;cover?:boolean}) {
+  const photo=projectPhoto(project.id);
+  return <span className={cover?"ex-project-photo ex-project-cover":"ex-project-photo ex-project-thumb"} aria-hidden="true">
+    {photo?<Image src={photo} alt="" fill unoptimized sizes={cover?"(max-width: 880px) 100vw, 50vw":"72px"}/>:<BriefcaseBusiness/>}
+  </span>;
+}
 function ProjectCard({project:p}:{project:Project}) {
   return <article className="ex-project-card">
-    <div className="ex-card-top"><span className="ex-icon-block"><BriefcaseBusiness aria-hidden="true"/></span><Status value={p.status}/></div>
+    <div className="ex-card-top ex-photo-card-top"><ProjectVisual project={p} cover/><span className="ex-card-photo-status"><Status value={p.status}/></span></div>
     <h2>{p.name}</h2><p className="ex-location"><MapPin size={17} aria-hidden="true"/>{p.location}</p><p className="ex-muted">{p.id} · {p.stage}</p>
     <div className="ex-progress-label"><span>Delivery progress</span><strong>{p.progress}%</strong></div><Progress value={p.progress} label={p.name+" progress"}/>
     <dl className="ex-project-finance"><div><dt>Approved budget</dt><dd>{p.budget}</dd></div><div><dt>Forecast</dt><dd>{p.forecast}</dd></div></dl>
     <details className="ex-details"><summary>Project details <ChevronRight size={19} aria-hidden="true"/></summary><div><p>Project lead <strong>{p.lead}</strong></p><p>Target date <strong>{p.target}</strong></p></div></details>
   </article>;
+}
+function OverviewProjectRow({project:p,onOpen}:{project:Project;onOpen:()=>void}) {
+  return <button className="ex-portfolio-row" type="button" onClick={onOpen}>
+    <ProjectVisual project={p}/>
+    <span className="ex-row-content"><strong>{p.name}</strong><small>{p.location}</small></span>
+    <Status value={p.status}/>
+    <span className="ex-portfolio-progress"><Progress value={p.progress} label={p.name+" progress"}/><strong>{p.progress}%</strong></span>
+    <small className="ex-portfolio-target">Target: {p.target}</small>
+  </button>;
 }
 function ActivityList({items}:{items:typeof activities}) {
   return <div className="ex-list">{items.map(a=><article className="ex-activity-row" key={a.id}><span className="ex-icon-block"><Activity size={21} aria-hidden="true"/></span><span className="ex-row-content"><strong>{a.title}</strong><small>{a.project} · {a.actor}</small></span><span className="ex-type">{a.type}</span><small className="ex-time">{a.time}</small></article>)}</div>;
@@ -97,13 +113,13 @@ export default function ExecutiveDashboard({ signOut, preview = false }: Executi
   const onTrack=projects.filter(p=>p.status==="On track").length;
   const high=risks.filter(r=>r.severity==="High").length;
   const pending=decisions.filter(d=>d.status!=="Recorded").length;
-  const health= (["On track","At risk","In review"] as const).map(status=>({status,count:projects.filter(p=>p.status===status).length}));
   const shownProjects=projects.filter(p=>(projectFilter==="All"||p.status===projectFilter)&&[p.name,p.id,p.location,p.lead].join(" ").toLowerCase().includes(projectQuery.trim().toLowerCase()));
   const shownRisks=risks.filter(r=>riskFilter==="All"||r.severity===riskFilter);
   const shownDecisions=decisions.filter(d=>decisionFilter==="All"||d.status===decisionFilter);
   const shownActivities=activities.filter(a=>activityFilter==="All"||a.type===activityFilter);
   const clearProjects=()=>{setProjectFilter("All");setProjectQuery("");};
   const openPortfolio=(filter="All")=>{setProjectFilter(filter);setProjectQuery("");go("Portfolio");};
+  const openProject=(project:Project)=>{setProjectFilter("All");setProjectQuery(project.id);go("Portfolio");};
   const openRisks=(filter="All")=>{setRiskFilter(filter);go("Risks");};
   const openDecisions=()=>{setDecisionFilter("All");go("Decisions");};
   const openActivity=()=>{setActivityFilter("All");go("Activity");};
@@ -125,7 +141,9 @@ export default function ExecutiveDashboard({ signOut, preview = false }: Executi
     <div className="ex-content">
       <header className="ex-topbar"><span>Leadership & oversight</span><div><span className="ex-demo"><span/> {preview ? "Design preview · Sample data" : "Demo data"}</span>{!preview&&<><a className="ex-top-link" href="/live-projects">Live oversight</a><form action={signOut} className="jv-auth-signout"><button type="submit">Sign out</button></form></>}<button ref={settingsButton} className="ex-text-button" onClick={()=>setSettings(true)}><Settings2 size={20} aria-hidden="true"/> Display settings</button></div></header>
       <main className="ex-main" id="ex-main">
-        <div className="ex-heading"><div><h1 tabIndex={-1} ref={heading}>{page==="Overview"?"Executive overview":page==="Risks"?"Risks & escalations":page==="Activity"?"Activity centre":page}</h1><p>{subtitles[page]}</p></div>{page==="Overview"&&<button className="ex-primary" onClick={()=>openPortfolio()}>View portfolio <ArrowRight size={18} aria-hidden="true"/></button>}</div>
+        <div className={"ex-heading"+(page==="Overview"?" ex-photo-heading":"")}>
+          {page==="Overview"&&<Image src={executiveBanner} alt="" fill priority unoptimized className="ex-heading-photo" sizes="(max-width: 760px) 100vw, 75vw"/>}
+          <div className="ex-heading-copy"><h1 tabIndex={-1} ref={heading}>{page==="Overview"?"Executive overview":page==="Risks"?"Risks & escalations":page==="Activity"?"Activity centre":page}</h1><p>{subtitles[page]}</p></div>{page==="Overview"&&<button className="ex-primary" onClick={()=>openPortfolio()}>View portfolio <ArrowRight size={18} aria-hidden="true"/></button>}</div>
         {page==="Overview"&&<>
           <section className="ex-metrics" aria-label="Portfolio indicators">
             <button className="ex-metric" onClick={()=>openPortfolio()}><span className="ex-icon-block"><BriefcaseBusiness aria-hidden="true"/></span><strong>{projects.length}</strong><span>Active projects</span><small>View portfolio <ChevronRight size={15}/></small></button>
@@ -134,9 +152,8 @@ export default function ExecutiveDashboard({ signOut, preview = false }: Executi
             <button className="ex-metric" onClick={openDecisions}><span className="ex-icon-block"><FileCheck2 aria-hidden="true"/></span><strong>{pending}</strong><span>Pending decisions</span><small>Review register <ChevronRight size={15}/></small></button>
           </section>
           <div className="ex-two ex-priority-panels">
-            <Panel title="Portfolio delivery" action={<button className="ex-link" onClick={()=>openPortfolio()}>View projects <ArrowRight size={18}/></button>}>
-              <div className="ex-health-summary"><strong>{Math.round(onTrack/projects.length*100)}%</strong><span>of projects on track</span></div><div className="ex-health-chart" role="img" aria-label={health.map(h=>h.status+": "+h.count+" projects").join(", ")}>{health.map(h=><span key={h.status} className={h.status==="On track"?"good":h.status==="At risk"?"danger":"review"} style={{flex:h.count}}/>)}</div>
-              {health.map(h=><button className="ex-health-row" key={h.status} onClick={()=>openPortfolio(h.status)}><Status value={h.status}/><span>{h.count} {h.count===1?"project":"projects"}</span><ChevronRight size={19} aria-hidden="true"/></button>)}
+            <Panel title="Project portfolio" action={<button className="ex-link" onClick={()=>openPortfolio()}>View projects <ArrowRight size={18}/></button>}>
+              {projects.map(p=><OverviewProjectRow key={p.id} project={p} onOpen={()=>openProject(p)}/>)}
             </Panel>
             <Panel title="Leadership attention" action={<button className="ex-link" onClick={()=>openRisks()}>View risks <ArrowRight size={18}/></button>}>
               {risks.filter(r=>r.severity==="High").map(r=><button className="ex-action-row" key={r.id} onClick={()=>openRisks("High")}><span className="ex-icon-block ex-risk-icon"><AlertTriangle size={21} aria-hidden="true"/></span><span className="ex-row-content"><strong>{r.title}</strong><small>{r.project}</small></span><Status value={r.severity}/><ChevronRight className="ex-chevron" size={18}/></button>)}
@@ -166,7 +183,7 @@ export default function ExecutiveDashboard({ signOut, preview = false }: Executi
           <Panel title="Operational activity register"><ActivityList items={shownActivities}/>{!shownActivities.length&&<Empty message="No activity matches this filter." reset={()=>setActivityFilter("All")}/>}</Panel>
           <p className="ex-help"><ShieldCheck size={20} aria-hidden="true"/> Illustrative events only. Use the authenticated live oversight workspace to view real project activity.</p>
         </>}
-        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>{preview ? "Design preview · No live data or account access" : "Demonstration workspace · Sample data only"}</span></footer>
+        <footer className="ex-footer"><span><Image src="/icon.svg" alt="" width={25} height={25} unoptimized/> JuulVision Executive</span><span>{preview ? "Design preview · Sample data & illustrative images · No live access" : "Demonstration workspace · Sample data & illustrative images"}</span></footer>
       </main>
     </div>
     <dialog ref={settingsDialog} className="ex-dialog" aria-labelledby="ex-settings-title" onCancel={e=>{e.preventDefault();setSettings(false);}}>
