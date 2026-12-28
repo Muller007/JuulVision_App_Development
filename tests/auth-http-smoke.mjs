@@ -47,12 +47,18 @@ try{
  }
  for(const [port,surface] of [[3100,'main'],[3101,'executive']]){
   const login=await request(port,'/login');assert.equal(login.status,200);assert.match(await login.text(),/Sign in/);
-  for(const path of ['/','/setup-password','/admin/registrations']){
+  const preview=await request(port,'/design-preview');assert.equal(preview.status,200);
+  const previewHtml=await preview.text();assert.match(previewHtml,/Design preview/);assert.match(previewHtml,/Sample data/);
+  assert.doesNotMatch(previewHtml,/href="\/live-projects"|href="\/admin\/registrations"|>Sign out<\//);
+  assert.match(preview.headers.get('x-robots-tag')||'',/noindex/);
+  assert.match(preview.headers.get('cache-control')||'',/no-store/);
+  const mutation=await request(port,'/design-preview',false,surface,'POST');assert.equal(mutation.status,303);
+  for(const path of ['/','/setup-password','/admin/registrations','/live-projects','/design-preview/nested']){
    const response=await request(port,path);assert.ok(response.status===307||response.status===303);assert.match(response.headers.get('location'),/\/login\?reason=/);
    assert.match(response.headers.get('cache-control')||'',/no-store/);
   }
  }
- console.log('PASS: both production apps render login and redirect unauthenticated direct requests with no-store');
+ console.log('PASS: both apps render isolated fixture-only GET design previews; live routes, nested routes and preview mutations stay protected');
  const mainRegister=await request(3100,'/register');assert.equal(mainRegister.status,200);assert.match(await mainRegister.text(),/New registrations will open/);
  const execRegister=await request(3101,'/register');assert.equal(execRegister.status,307);
  const main=await request(3100,'/',true,'main');
