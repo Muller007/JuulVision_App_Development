@@ -16,6 +16,12 @@ export async function protectApp(request: NextRequest, surface: AppSurface) {
     result.headers.set("Referrer-Policy", "no-referrer");
     return result;
   };
+  // The design preview renders only bundled synthetic fixtures. Never exempt a
+  // nested route, API, mutation, live data or authenticated server action.
+  if (path === "/design-preview" && ["GET", "HEAD"].includes(request.method)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return finish(response);
+  }
   if (PUBLIC_PATHS.has(path) || (surface === "main" && path === "/register")) return finish(response);
   const reject = (reason: string, code: number) => {
     if (path === "/api" || path.startsWith("/api/")) return finish(NextResponse.json({ error: reason }, { status: code }));
